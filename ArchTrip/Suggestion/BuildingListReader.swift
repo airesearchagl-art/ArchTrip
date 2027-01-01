@@ -110,12 +110,11 @@ nonisolated enum BuildingListReader {
     /// itself; surrounding white space removed.
     private static func withoutCodeFence(_ text: String) -> String {
         let trimmed = trim(text)
-        var lines = trimmed.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
-        guard lines.count >= 2, let first = lines.first, let last = lines.last,
-              first.hasPrefix("```"), trim(String(last)) == "```" else { return trimmed }
-        lines.removeFirst()
-        lines.removeLast()
-        return trim(lines.joined(separator: "\n"))
+        guard trimmed.hasPrefix("```"),
+              let opening = trimmed.firstIndex(where: \.isNewline), let closing = trimmed.lastIndex(where: \.isNewline),
+              trim(String(trimmed[closing...])) == "```" else { return trimmed }
+        // Cut out as it is: a U+2028 inside a JSON string must not become a plain line break.
+        return trim(String(trimmed[opening...closing]))
     }
 
     private static func item(from value: PastedJSON) throws(BuildingListItemError) -> BuildingListItem {
@@ -156,7 +155,7 @@ nonisolated enum BuildingListReader {
         case .string(let raw)?:
             let text = trim(raw)
             let hasForbiddenCharacter = text.unicodeScalars.contains { scalar in
-                if allowsLineBreaks, scalar == "\n" || scalar == "\r" || scalar == "\t" { return false }
+                if allowsLineBreaks, scalar == "\t" || CharacterSet.newlines.contains(scalar) { return false }
                 return scalar.properties.generalCategory == .control || CharacterSet.newlines.contains(scalar)
             }
             guard text.count <= maxLength, !hasForbiddenCharacter else { throw .init(issue: .invalidValue(field)) }
@@ -200,7 +199,15 @@ private nonisolated enum PastedJSON: Decodable {
     case array([PastedJSON])
     case object([String: PastedJSON])
 
+    /// A building's field is at depth 3. Reading is recursive and may run on a thread with a
+    /// small stack, so text nested deeper than any list could be is refused before it can
+    /// exhaust the stack and end the app.
+    private static let maxDepth = 8
+
     init(from decoder: any Decoder) throws {
+        guard decoder.codingPath.count <= Self.maxDepth else {
+            throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "nested too deeply"))
+        }
         let container = try decoder.singleValueContainer()
         if container.decodeNil() {
             self = .null

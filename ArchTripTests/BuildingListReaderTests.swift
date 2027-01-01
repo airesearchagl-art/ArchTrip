@@ -64,6 +64,7 @@ struct BuildingListReaderTests {
     @Test func textThatIsNotAListIsRefused() {
         #expect(BuildingListReader.read("架空図書館、架空市") == .refused([.notJSON]))
         #expect(BuildingListReader.read("どうぞ。\n" + list(complete)) == .refused([.notJSON]))
+        #expect(BuildingListReader.read("```json\n" + list(complete) + "\nどうぞ。") == .refused([.notJSON]))
         #expect(BuildingListReader.read(String(list(complete).dropLast())) == .refused([.notJSON]))
         #expect(BuildingListReader.read("[\(complete)]") == .refused([.notABuildingList]))
         #expect(BuildingListReader.read(#"{"buildings": [\#(complete)]}"#) == .refused([.notABuildingList]))
@@ -141,6 +142,35 @@ struct BuildingListReaderTests {
         #expect(itemIssue(#"{"name": "架空美術館", "city": "架空市", "architect": "a\tb"}"#) == .invalidValue(.architect))
         #expect(itemIssue(#"{"name": "架空美術館", "city": "架空市", "note": "a\u0000b"}"#) == .invalidValue(.note))
         #expect(itemIssue(#"{"name": "架空美術館", "city": "架空市", "note": "a\n\tb"}"#) == nil)
+    }
+
+    /// A copied text may hold line separators other than \n, also inside a code block.
+    @Test(arguments: ["\u{2028}", "\u{2029}", "\u{85}"])
+    func otherLineSeparatorsAreReadInTheNote(_ separator: String) {
+        let text = list(#"{"name": "架空美術館", "city": "架空市", "note": "a\#(separator)b"}"#)
+        let expected = BuildingListReading.items([BuildingListItem(name: "架空美術館", city: "架空市", note: "a\(separator)b")])
+        #expect(BuildingListReader.read(text) == expected)
+        #expect(BuildingListReader.read("```json\n\(text)\n```") == expected)
+        #expect(BuildingListReader.read("```json\r\n\(text)\r\n```") == expected)
+    }
+
+    /// Deep nesting must be refused, not end the app. Read on a thread with the 512 KB stack
+    /// of a secondary thread on iOS: the main thread of a test may have more.
+    @Test(arguments: [9, 100, 300, 500, 100_000], ["[", #"{"a":"#])
+    func deepNestingIsRefusedOnASmallStack(_ depth: Int, _ opening: String) async {
+        let value = String(repeating: opening, count: depth) + "1" + String(repeating: opening == "[" ? "]" : "}", count: depth)
+        let texts = [value, list(value), list(#"{"name": "架空美術館", "city": "架空市", "note": \#(value)}"#)]
+        let readings = await withCheckedContinuation { continuation in
+            let thread = Thread { continuation.resume(returning: texts.map(BuildingListReader.read)) }
+            thread.stackSize = 512 * 1024
+            thread.start()
+        }
+        #expect(readings == Array(repeating: .refused([.notJSON]), count: 3))
+    }
+
+    /// A little nesting is still reported as the field's wrong type.
+    @Test func shallowNestingNamesTheField() {
+        #expect(itemIssue(#"{"name": "架空美術館", "city": "架空市", "note": [[1]]}"#) == .wrongType(.note))
     }
 
     /// One bad building refuses the list, and every bad building is named.

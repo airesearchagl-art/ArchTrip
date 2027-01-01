@@ -49,12 +49,31 @@ struct BuildingImportPlanTests {
 
     @Test func repeatsInTheListAreAddedOnce() {
         let items = [
-            BuildingListItem(name: "架空塔", city: "架空市", priority: 1), BuildingListItem(name: "架空塔", city: "別の市"),
+            BuildingListItem(name: "架空塔", city: "架空市", priority: 1), BuildingListItem(name: "架空橋", city: "架空市"),
             BuildingListItem(name: "架空 塔", city: "架空市", priority: 3),
         ]
         let plan = BuildingImportPlan(items: items, existing: [])
         #expect(plan.rows.map(\.status) == [.new, .new, .repeatedInList])
         #expect(plan.newItems == [items[0], items[1]])
+    }
+
+    /// Another way to write a city must not add the same building twice, whichever comes first.
+    @Test(arguments: [["架空", "架空市"], ["架空市", "架空"], ["架空市", "架空県架空市"], ["架空市", "別の市"]])
+    func theSameNameWithAnotherCityInTheListIsLeftToTheUser(_ cities: [String]) {
+        let other = BuildingListItem(name: "架空橋", city: "架空市")
+        let items = [other] + (cities + [cities[1], "遠い市"]).map { BuildingListItem(name: "架空塔", city: $0) }
+        let plan = BuildingImportPlan(items: items, existing: [])
+        #expect(plan.rows.map(\.status) == [.new, .new, .sameNameInList(position: 2), .repeatedInList, .sameNameInList(position: 2)])
+        #expect(plan.newItems == [items[0], items[1]])
+    }
+
+    /// What is stored says more than the rest of the list.
+    @Test func storedBuildingsComeBeforeTheList() {
+        let items = ["架空市", "架空"].map { BuildingListItem(name: "架空塔", city: $0) }
+        let registered = BuildingImportPlan(items: items, existing: [stored("b1", "架空塔", "架空市")])
+        #expect(registered.rows.map(\.status) == [.registered(buildingID: "b1"), .registered(buildingID: "b1")])
+        let elsewhere = BuildingImportPlan(items: items, existing: [stored("b1", "架空塔", "")])
+        #expect(elsewhere.rows.map(\.status) == Array(repeating: .sameNameElsewhere(buildingIDs: ["b1"]), count: 2))
     }
 
     /// Only new buildings are added without a decision; the rows keep the list's order.

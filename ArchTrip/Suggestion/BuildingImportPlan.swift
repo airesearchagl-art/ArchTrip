@@ -12,6 +12,10 @@ nonisolated struct BuildingImportPlan: Equatable, Sendable {
         /// often has no address), so only the user can tell whether it is the same building.
         /// Not added unless the user says so.
         case sameNameElsewhere(buildingIDs: [String])
+        /// The same name appears earlier in the list with another city, which may be another
+        /// way to write the same one (架空 and 架空市). Not added unless the user says so.
+        /// `position` is the first such building, counted from 1.
+        case sameNameInList(position: Int)
     }
 
     struct Row: Equatable, Sendable {
@@ -29,16 +33,22 @@ nonisolated struct BuildingImportPlan: Equatable, Sendable {
     init(items: [BuildingListItem], existing: [Building]) {
         let storedByName = Dictionary(grouping: existing) { BuildingMatching.key($0.name) }
         var seen: Set<[String]> = []
-        rows = items.map { item in
+        var firstPosition: [String: Int] = [:]
+        rows = items.enumerated().map { index, item in
             let name = BuildingMatching.key(item.name)
             guard seen.insert([name, BuildingMatching.key(item.city)]).inserted else {
                 return Row(item: item, status: .repeatedInList)
             }
+            let earlier = firstPosition[name]
+            firstPosition[name] = earlier ?? index + 1
             let sameName = (storedByName[name] ?? []).sorted { $0.id < $1.id }
             if let stored = sameName.first(where: { BuildingMatching.isIn(city: item.city, address: $0.address) }) {
                 return Row(item: item, status: .registered(buildingID: stored.id))
             }
-            return Row(item: item, status: sameName.isEmpty ? .new : .sameNameElsewhere(buildingIDs: sameName.map(\.id)))
+            if !sameName.isEmpty {
+                return Row(item: item, status: .sameNameElsewhere(buildingIDs: sameName.map(\.id)))
+            }
+            return Row(item: item, status: earlier.map { .sameNameInList(position: $0) } ?? .new)
         }
     }
 }
