@@ -771,6 +771,16 @@
         }
       }
     },
+    "Choose the buildings in a conversation with Claude, then send this request. Copy the list Claude answers with and paste it here. Copying the request replaces what is on the clipboard." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claudeとの会話で建築を決めてから、この文を送ってください。返ってきたリストをコピーして、ここに貼り付けます。頼み方をコピーすると、いまコピーしてあるものと入れ替わります。"
+          }
+        }
+      }
+    },
     "Chosen result" : {
       "localizations" : {
         "ja" : {
@@ -897,6 +907,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "接続中…"
+          }
+        }
+      }
+    },
+    "Copied" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピーしました"
+          }
+        }
+      }
+    },
+    "Copy the request for Claude" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claudeへの頼み方をコピー"
           }
         }
       }
@@ -1915,6 +1945,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "この日の予定はありません"
+          }
+        }
+      }
+    },
+    "No list yet?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リストがまだないとき"
           }
         }
       }

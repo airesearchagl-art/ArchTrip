@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Paste a list, look at what would be added, add it, then pick each place. Nothing is
 /// saved before "Add".
@@ -6,6 +7,7 @@ struct BuildingImportView: View {
     @Environment(AppSession.self) private var session
     @Environment(\.dismiss) private var dismiss
     @State private var model = BuildingImport()
+    @State private var hasCopiedRequest = false
 
     var body: some View {
         if case .added(let buildingIDs) = model.stage {
@@ -48,6 +50,7 @@ struct BuildingImportView: View {
             } footer: {
                 Text("Paste the list Claude made. Nothing is saved until you add the buildings.")
             }
+            requestSection
         case .reading:
             HStack(spacing: 8) {
                 ProgressView()
@@ -64,6 +67,7 @@ struct BuildingImportView: View {
                 Text("Nothing was added. Ask Claude to fix the list, then paste it again.")
             }
             Section { pasteButton }
+            requestSection
         case .checked:
             switch storedBuildings {
             case .loading:
@@ -108,6 +112,27 @@ struct BuildingImportView: View {
             Text("Adding \(model.includedItems(in: plan).count) of \(plan.rows.count)")
         } footer: {
             Text("Check the contents. After adding, pick each place from Apple Maps.")
+        }
+    }
+
+    /// Copies the words that make Claude answer with a list this screen can read. Below the
+    /// paste button, because copying replaces a list already on the clipboard.
+    private var requestSection: some View {
+        Section {
+            Button {
+                UIPasteboard.general.string = BuildingListRequest.text
+                hasCopiedRequest = true
+            } label: {
+                if hasCopiedRequest {
+                    Label("Copied", systemImage: "checkmark")
+                } else {
+                    Label("Copy the request for Claude", systemImage: "doc.on.doc")
+                }
+            }
+        } header: {
+            Text("No list yet?")
+        } footer: {
+            Text("Choose the buildings in a conversation with Claude, then send this request. Copy the list Claude answers with and paste it here. Copying the request replaces what is on the clipboard.")
         }
     }
 
