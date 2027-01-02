@@ -25,16 +25,14 @@ struct PlacePickingView: View {
                         .foregroundStyle(.orange)
                 }
                 Section {
+                    // One kind of row throughout, and a destination that belongs to the
+                    // stack: a row changing while its building is open must not disturb the
+                    // way back.
                     ForEach(buildings) { building in
-                        if building.hasPlace {
+                        NavigationLink(value: PlacePickRoute(buildingID: building.id)) {
                             row(building)
-                        } else {
-                            NavigationLink {
-                                PlacePickView(building: building)
-                            } label: {
-                                row(building)
-                            }
                         }
+                        .disabled(building.hasPlace)
                     }
                 } header: {
                     Text("Places picked: \(buildings.filter(\.hasPlace).count) of \(buildings.count)")
@@ -44,6 +42,13 @@ struct PlacePickingView: View {
             }
             .navigationTitle("Pick places")
             .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(for: PlacePickRoute.self) { route in
+                if let building = session.building(id: route.buildingID) {
+                    PlacePickView(building: building)
+                } else {
+                    ContentUnavailableView("This building is no longer available", systemImage: "building.columns")
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
@@ -66,6 +71,10 @@ struct PlacePickingView: View {
             }
         }
     }
+}
+
+private struct PlacePickRoute: Hashable {
+    let buildingID: String
 }
 
 /// Apple Maps results for one building. The search starts by itself, because opening this
@@ -147,12 +156,11 @@ private struct PlacePickView: View {
         }
     }
 
-    /// Saves only the ID, on the building as it is stored now. One deleted or linked in the
-    /// meantime is left alone.
+    /// Saves only the ID. The building is looked up as it is stored now: one deleted or
+    /// linked in the meantime is left alone.
     private func link(_ candidate: PlaceResult) {
-        if let stored = session.building(id: building.id),
-           let linked = PlacePicking.linking(stored, to: candidate.identifier) {
-            session.updateBuilding(linked, replacing: stored)
+        if let stored = session.building(id: building.id), PlacePicking.canLink(stored, to: candidate.identifier) {
+            session.linkPlace(candidate.identifier, to: stored)
         }
         isFinished = true
         self.candidate = nil

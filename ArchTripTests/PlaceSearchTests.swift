@@ -60,10 +60,18 @@ struct PlaceSearchTests {
             }
         }
 
-        /// Completes the oldest deferred request, long after anyone cared.
-        func complete(_ query: String, _ kind: PlaceSearchKind, with result: Result<[PlaceResult], FakeError>) {
+        /// Completes the oldest deferred request, long after anyone cared. A request is
+        /// counted in `calls` a moment before it can be completed, so this waits for it.
+        func complete(_ query: String, _ kind: PlaceSearchKind, with result: Result<[PlaceResult], FakeError>) async {
             let key = Key(query: query, kind: kind)
-            guard var queue = deferred[key], !queue.isEmpty else { return }
+            let deadline = Date().addingTimeInterval(2)
+            while deferred[key, default: []].isEmpty, Date() < deadline {
+                try? await Task.sleep(for: .milliseconds(5))
+            }
+            guard var queue = deferred[key], !queue.isEmpty else {
+                Issue.record("no deferred request for \(query)")
+                return
+            }
             let continuation = queue.removeFirst()
             deferred[key] = queue
             continuation.resume(with: result)
@@ -158,8 +166,8 @@ struct PlaceSearchTests {
         #expect(searcher.calls("fixture", .pointOfInterest) == 1, "a repeated tap does not repeat the request")
         #expect(searcher.calls("fixture", .address) == 1)
 
-        searcher.complete("fixture", .pointOfInterest, with: .success([place]))
-        searcher.complete("fixture", .address, with: .success([]))
+        await searcher.complete("fixture", .pointOfInterest, with: .success([place]))
+        await searcher.complete("fixture", .address, with: .success([]))
         await settle("both sections complete") { !search.isSearching }
         #expect(results(search, .pointOfInterest) == [place])
         #expect(search.state(of: .address) == .empty)
@@ -194,8 +202,8 @@ struct PlaceSearchTests {
         #expect(results(search, .pointOfInterest) == [new])
 
         // The old request replies now: ignored, the new results stay.
-        searcher.complete("old", .pointOfInterest, with: .success([old]))
-        searcher.complete("old", .address, with: .failure(FakeError()))
+        await searcher.complete("old", .pointOfInterest, with: .success([old]))
+        await searcher.complete("old", .address, with: .failure(FakeError()))
         try? await Task.sleep(for: .milliseconds(30))
         #expect(search.query == "new")
         #expect(results(search, .pointOfInterest) == [new])
@@ -235,7 +243,7 @@ struct PlaceSearchTests {
         #expect(results(search, .pointOfInterest) == [place], "a completed section keeps its results")
         #expect(search.state(of: .address) == .idle, "a cancelled section is neither failed nor searching")
 
-        searcher.complete("fixture", .address, with: .success([late]))
+        await searcher.complete("fixture", .address, with: .success([late]))
         try? await Task.sleep(for: .milliseconds(30))
         #expect(search.state(of: .address) == .idle, "the late reply is ignored")
     }
@@ -266,8 +274,8 @@ struct PlaceSearchTests {
         search.reset()
         #expect(!search.isActive && !search.isSearching)
 
-        searcher.complete("fixture", .pointOfInterest, with: .success([late]))
-        searcher.complete("fixture", .address, with: .success([late]))
+        await searcher.complete("fixture", .pointOfInterest, with: .success([late]))
+        await searcher.complete("fixture", .address, with: .success([late]))
         try? await Task.sleep(for: .milliseconds(30))
         #expect(!search.isActive)
         #expect(search.state(of: .pointOfInterest) == .idle && search.state(of: .address) == .idle)
@@ -304,7 +312,7 @@ struct PlaceSearchTests {
         search.search("fixture")
         await settle("addresses complete first") { results(search, .address) == [street] }
         #expect(search.state(of: .pointOfInterest) == .searching && search.isSearching)
-        searcher.complete("fixture", .pointOfInterest, with: .success([]))
+        await searcher.complete("fixture", .pointOfInterest, with: .success([]))
         await settle("places complete") { search.state(of: .pointOfInterest) == .empty }
         #expect(results(search, .address) == [street])
     }

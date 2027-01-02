@@ -119,6 +119,14 @@ final class TripStore: TripDeleting {
         buildings(uid: uid).document(building.id).updateData(fields, completion: serverAcknowledged)
     }
 
+    /// Sets the Building's place with a two-field update, `applePlaceId` and `updatedAt`
+    /// only (see `PlaceLinkUpdate`). Nothing else of the Building is sent, so what another
+    /// screen or device wrote to it is left alone.
+    func linkPlace(_ identifier: String?, to building: Building, uid: String, now: Date = Date(), serverAcknowledged: @escaping (Error?) -> Void) throws {
+        let fields = try PlaceLinkUpdate.fields(identifier: identifier, building: building, now: now)
+        buildings(uid: uid).document(building.id).updateData(fields, completion: serverAcknowledged)
+    }
+
     /// Removes only the Building. Events linking to it keep their snapshot.
     func deleteBuilding(_ building: Building, uid: String, serverAcknowledged: @escaping (Error?) -> Void) {
         buildings(uid: uid).document(building.id).delete(completion: serverAcknowledged)

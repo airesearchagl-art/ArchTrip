@@ -1,3 +1,4 @@
+import FirebaseFirestore
 import Foundation
 import Testing
 @testable import ArchTrip
@@ -25,31 +26,32 @@ struct PlacePickingTests {
         #expect(PlacePicking.query(for: Building(name: "架空図書館")) == "架空図書館")
     }
 
-    @Test func linkingTakesOnlyThePlaceID() throws {
-        let building = Building(
-            id: "b1", name: "架空図書館", architect: "架空設計事務所", completedYear: 2001, address: "架空市",
-            visitMinutes: 40, priority: 3, note: "メモ", createdAt: date
-        )
+    /// Only the two fields are sent, so a change made on another device stays.
+    @Test func linkingSendsOnlyThePlaceIDAndUpdatedAt() throws {
+        let building = Building(id: "b1", name: "架空図書館", address: "架空市", note: "メモ", createdAt: date)
         let later = date.addingTimeInterval(60)
-        let linked = try #require(PlacePicking.linking(building, to: sampleID, now: later))
-        var expected = building
-        expected.applePlaceId = sampleID
-        expected.updatedAt = later
-        #expect(linked == expected)
-        #expect(linked.isWritable)
-        // A clock behind the stored time must not make the building invalid.
-        #expect(PlacePicking.linking(building, to: sampleID, now: date.addingTimeInterval(-60))?.updatedAt == date)
+        let fields = try PlaceLinkUpdate.fields(identifier: sampleID, building: building, now: later)
+        #expect(Set(fields.keys) == ["applePlaceId", "updatedAt"])
+        #expect(fields["applePlaceId"] as? String == sampleID)
+        #expect((fields["updatedAt"] as? Timestamp)?.dateValue() == later)
+        // updatedAt never precedes createdAt (the rules require it).
+        let early = try PlaceLinkUpdate.fields(identifier: sampleID, building: building, now: date.addingTimeInterval(-60))
+        #expect((early["updatedAt"] as? Timestamp)?.dateValue() == date)
     }
 
     @Test func anUnusableIDLinksNothing() {
         let building = Building(name: "架空図書館", createdAt: date)
-        #expect(PlacePicking.linking(building, to: nil) == nil)
-        #expect(PlacePicking.linking(building, to: "") == nil)
-        #expect(PlacePicking.linking(building, to: String(repeating: "A", count: Building.applePlaceIdMaxLength + 1)) == nil)
+        #expect(PlacePicking.canLink(building, to: sampleID))
+        let unusable: [String?] = [nil, "", String(repeating: "A", count: Building.applePlaceIdMaxLength + 1)]
+        for identifier in unusable {
+            #expect(!PlacePicking.canLink(building, to: identifier))
+            #expect(throws: PlaceLinkUpdateError.notLinkable) { try PlaceLinkUpdate.fields(identifier: identifier, building: building) }
+        }
     }
 
     @Test func aPlaceIsNeverReplaced() {
         let building = Building(name: "架空図書館", createdAt: date, applePlaceId: sampleID)
-        #expect(PlacePicking.linking(building, to: "IOTHER00000000001") == nil)
+        #expect(!PlacePicking.canLink(building, to: "IOTHER00000000001"))
+        #expect(throws: PlaceLinkUpdateError.notLinkable) { try PlaceLinkUpdate.fields(identifier: "IOTHER00000000001", building: building) }
     }
 }

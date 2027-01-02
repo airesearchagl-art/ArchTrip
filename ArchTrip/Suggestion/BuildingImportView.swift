@@ -30,13 +30,12 @@ struct BuildingImportView: View {
         }
     }
 
-    /// The stored buildings are known, so that a building already there is not added again.
-    private var knowsStoredBuildings: Bool {
-        session.hasLoadedBuildings && !session.buildingsLoadFailed
+    private var storedBuildings: BuildingImport.StoredBuildings {
+        .init(hasLoaded: session.hasLoadedBuildings, loadFailed: session.buildingsLoadFailed, isFromCache: session.buildingsFromCache)
     }
 
     private var canAdd: Bool {
-        guard knowsStoredBuildings, let plan = model.plan(existing: session.buildings) else { return false }
+        guard storedBuildings == .confirmed, let plan = model.plan(existing: session.buildings) else { return false }
         return !model.includedItems(in: plan).isEmpty
     }
 
@@ -66,13 +65,14 @@ struct BuildingImportView: View {
             }
             Section { pasteButton }
         case .checked:
-            if session.buildingsLoadFailed {
+            switch storedBuildings {
+            case .loading:
+                ProgressView()
+            case .failed:
                 Label("Couldn't load data", systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
-            } else if let plan = model.plan(existing: session.buildings), session.hasLoadedBuildings {
-                checkedSections(plan)
-            } else {
-                ProgressView()
+            case .onlyThisDevice, .confirmed:
+                if let plan = model.plan(existing: session.buildings) { checkedSections(plan) }
             }
         case .added:
             EmptyView()
@@ -81,6 +81,15 @@ struct BuildingImportView: View {
 
     @ViewBuilder
     private func checkedSections(_ plan: BuildingImportPlan) -> some View {
+        // Goes by itself once the server answers; the list stays as it is meanwhile.
+        if storedBuildings == .onlyThisDevice {
+            Section {
+                Label("Can't add yet: not connected to the server", systemImage: "wifi.slash")
+                    .foregroundStyle(.orange)
+            } footer: {
+                Text("Buildings added on another device may be missing here and would be added twice. Connect to the network and keep this screen open. You can add the list once it's connected.")
+            }
+        }
         // A stored building that can't be read can't be compared either.
         if !session.buildingFailures.isEmpty {
             DecodeFailureSection(failures: session.buildingFailures)

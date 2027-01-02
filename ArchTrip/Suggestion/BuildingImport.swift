@@ -13,6 +13,19 @@ final class BuildingImport {
         case added(buildingIDs: [String])
     }
 
+    /// How far the stored buildings are known. Adding needs the server's list: one that only
+    /// this device holds may miss a building another device added, which would be added twice.
+    nonisolated enum StoredBuildings: Equatable {
+        case loading
+        case failed
+        case onlyThisDevice
+        case confirmed
+
+        init(hasLoaded: Bool, loadFailed: Bool, isFromCache: Bool) {
+            self = loadFailed ? .failed : !hasLoaded ? .loading : isFromCache ? .onlyThisDevice : .confirmed
+        }
+    }
+
     /// What the user decided about a row, and what the row was when they did.
     private struct Choice {
         let status: BuildingImportPlan.Status

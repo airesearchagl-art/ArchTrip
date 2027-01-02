@@ -299,6 +299,8 @@ struct LocalizationTests {
             "The same building is earlier in this list.": "同じ建築が、このリストの前の方にあります。",
             "A building with this name is registered. Turn this on only if it's a different one.": "同じ名前の建築が登録されています。別の建築のときだけ、オンにしてください。",
             "No address": "住所なし",
+            "Can't add yet: not connected to the server": "サーバーとつながっていないため、まだ追加できません",
+            "Buildings added on another device may be missing here and would be added twice. Connect to the network and keep this screen open. You can add the list once it's connected.": "別の端末で追加した建築が見えず、二重に追加するおそれがあります。この画面を開いたまま、通信できる状態にしてください。つながると追加できます。",
             "There is no text to paste.": "貼り付ける文字がありません。",
             "The text is too long.": "文字が多すぎます。",
             "This can't be read as a list. Copy only the list, without the text around it.": "リストとして読み取れません。前後の文章を入れず、リストだけをコピーしてください。",

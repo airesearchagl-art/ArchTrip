@@ -13,14 +13,9 @@ nonisolated enum PlacePicking {
         building.address.isEmpty ? building.name : "\(building.name) \(building.address)"
     }
 
-    /// `building` with the place the user confirmed. Only the Place ID is taken, exactly as
-    /// given; nothing else from the result is kept. Nil when the ID can't be stored or the
-    /// building already has a place, which is never replaced here.
-    static func linking(_ building: Building, to identifier: String?, now: Date = Date()) -> Building? {
-        guard !building.hasPlace, PlaceLink.issue(forIdentifier: identifier) == nil else { return nil }
-        var linked = building
-        linked.applePlaceId = identifier
-        linked.updatedAt = max(now, building.createdAt)
-        return linked
+    /// Whether the result the user confirmed can become the building's place. A place that
+    /// is already there is never replaced here.
+    static func canLink(_ building: Building, to identifier: String?) -> Bool {
+        !building.hasPlace && PlaceLink.issue(forIdentifier: identifier) == nil
     }
 }

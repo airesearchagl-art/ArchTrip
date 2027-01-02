@@ -142,4 +142,15 @@ struct BuildingImportTests {
         try await read(threeBuildings, with: model)
         #expect(add(model).count == 3)
     }
+
+    /// Adding needs the server's list: this device alone may not know what another one added.
+    @Test func onlyTheServersListAllowsAdding() {
+        typealias Stored = BuildingImport.StoredBuildings
+        #expect(Stored(hasLoaded: false, loadFailed: false, isFromCache: false) == .loading)
+        #expect(Stored(hasLoaded: true, loadFailed: false, isFromCache: true) == .onlyThisDevice)
+        #expect(Stored(hasLoaded: true, loadFailed: false, isFromCache: false) == .confirmed)
+        for isFromCache in [true, false] {
+            #expect(Stored(hasLoaded: true, loadFailed: true, isFromCache: isFromCache) == .failed)
+        }
+    }
 }

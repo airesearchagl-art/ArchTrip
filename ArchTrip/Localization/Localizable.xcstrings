@@ -541,6 +541,16 @@
         }
       }
     },
+    "Buildings added on another device may be missing here and would be added twice. Connect to the network and keep this screen open. You can add the list once it's connected." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別の端末で追加した建築が見えず、二重に追加するおそれがあります。この画面を開いたまま、通信できる状態にしてください。つながると追加できます。"
+          }
+        }
+      }
+    },
     "Buildings are kept. They're shared across trips." : {
       "localizations" : {
         "ja" : {
@@ -567,6 +577,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "業務"
+          }
+        }
+      }
+    },
+    "Can't add yet: not connected to the server" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーとつながっていないため、まだ追加できません"
           }
         }
       }
