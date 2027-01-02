@@ -200,6 +200,7 @@ private struct BuildingImportRow: View {
                 .font(.caption)
         }
         .padding(.vertical, 2)
+        .labelStyle(OneLineLabelStyle())
     }
 
     @ViewBuilder
@@ -230,6 +231,17 @@ private struct BuildingImportRow: View {
         case .sameNameInList(let position):
             Label("Building \(position) in this list has the same name. Turn this on only if it's a different one.", systemImage: "questionmark.circle")
                 .foregroundStyle(.orange)
+        }
+    }
+}
+
+/// The icon and the text on one line, in every row. With the default style, rows with a
+/// switch put the icon on a line of its own.
+private struct OneLineLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            configuration.icon.accessibilityHidden(true)
+            configuration.title
         }
     }
 }
@@ -267,6 +279,8 @@ private extension BuildingListItemIssue {
     var message: Text {
         switch self {
         case .notAnObject: Text("This building can't be read.")
+        case .unknownField(let name) where Self.isLocation(name):
+            Text("The list can't say where a building is (\(name)). You pick the place from Apple Maps after adding.")
         case .unknownField(let name): Text("This item can't be in the list: \(name)")
         case .missing(let field): Text("Missing: \(Text(field.label))")
         case .wrongType(let field): Text("Wrong kind of value: \(Text(field.label))")

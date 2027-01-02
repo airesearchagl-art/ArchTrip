@@ -3019,6 +3019,16 @@
         }
       }
     },
+    "The list can't say where a building is (%@). You pick the place from Apple Maps after adding." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リストには、建築の位置（%@）を入れられません。場所は、追加した後にApple Mapsから選びます。"
+          }
+        }
+      }
+    },
     "The list has %lld buildings. Up to %lld can be added at once." : {
       "localizations" : {
         "ja" : {

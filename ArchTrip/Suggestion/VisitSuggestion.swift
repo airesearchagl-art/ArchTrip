@@ -19,44 +19,78 @@ nonisolated struct MapPoint: Hashable, Sendable {
 }
 
 /// The buildings worth asking Apple Maps about, chosen without any request.
+///
+/// Nearness is a distance, never an address: no city is asked for, and a building whose
+/// address is missing or written another way is treated like any other. Every unvisited
+/// building ends up in exactly one of the lists, so that none goes missing silently.
 nonisolated struct VisitCandidates: Equatable, Sendable {
     /// Apple Maps is asked for the way there and back of this many buildings at most.
     static let limit = 5
 
     /// Nearest first.
     let nearest: [Building]
-    /// In the city and not visited, but without a known place, so they cannot be suggested.
-    let withoutPlace: [Building]
+    /// Near enough, but behind the nearest `limit`: nothing is known about them.
+    let beyondLimit: [Building]
+    /// The straight line there and back is already too long for the free time.
+    let tooFar: [Building]
     /// The visit alone does not fit the free time, however near the building is.
     let visitTooLong: [Building]
+    /// No Apple Maps place has been picked, so they cannot be suggested.
+    let withoutPlace: [Building]
+    /// A place has been picked, but where it is could not be fetched.
+    let placeUnknown: [Building]
 
     /// - Parameters:
     ///   - places: where each Building is, by Building ID. The caller passes only places
     ///     fetched from Apple Maps by Place ID, never stored coordinates (D-022).
     ///   - destination: where the user has to be afterwards; the start when nil.
     init(
-        buildings: [Building], city: String, places: [String: MapPoint],
-        start: MapPoint, destination: MapPoint? = nil, freeMinutes: Int
+        buildings: [Building], places: [String: MapPoint],
+        start: MapPoint, destination: MapPoint? = nil, mode: TravelMode, freeMinutes: Int
     ) {
         let end = destination ?? start
         var near: [(building: Building, distance: Double)] = []
-        var withoutPlace: [Building] = []
+        var tooFar: [Building] = []
         var visitTooLong: [Building] = []
-        for building in buildings where !building.visited && BuildingMatching.isIn(city: city, address: building.address) {
-            if building.visitMinutes + VisitSuggestions.marginMinutes > freeMinutes {
+        var withoutPlace: [Building] = []
+        var placeUnknown: [Building] = []
+        for building in buildings where !building.visited {
+            let travelMinutes = freeMinutes - building.visitMinutes - VisitSuggestions.marginMinutes
+            if travelMinutes < 0 {
                 visitTooLong.append(building)
-            } else if let place = places[building.id] {
-                near.append((building, start.distance(to: place) + place.distance(to: end)))
-            } else {
+            } else if !building.hasPlace {
                 withoutPlace.append(building)
+            } else if let place = places[building.id] {
+                let distance = start.distance(to: place) + place.distance(to: end)
+                if distance > Double(travelMinutes) * mode.metresPerMinuteAtMost {
+                    tooFar.append(building)
+                } else {
+                    near.append((building, distance))
+                }
+            } else {
+                placeUnknown.append(building)
             }
         }
-        nearest = near
-            .sorted { ($0.distance, $0.building.id) < ($1.distance, $1.building.id) }
-            .prefix(Self.limit)
-            .map(\.building)
-        self.withoutPlace = withoutPlace
+        near.sort { ($0.distance, $0.building.id) < ($1.distance, $1.building.id) }
+        nearest = near.prefix(Self.limit).map(\.building)
+        beyondLimit = near.dropFirst(Self.limit).map(\.building)
+        self.tooFar = tooFar
         self.visitTooLong = visitTooLong
+        self.withoutPlace = withoutPlace
+        self.placeUnknown = placeUnknown
+    }
+}
+
+nonisolated extension TravelMode {
+    /// Faster than anyone gets along a straight line, door to door (8, 120 and 320 km/h).
+    /// Only tells what is out of reach: whether a building fits is decided by Apple Maps.
+    var metresPerMinuteAtMost: Double {
+        let kilometresPerHour: Double = switch self {
+        case .walk: 8
+        case .car: 120
+        case .transit: 320
+        }
+        return kilometresPerHour * 1000 / 60
     }
 }
 

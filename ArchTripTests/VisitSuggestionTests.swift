@@ -8,9 +8,12 @@ struct VisitSuggestionTests {
     private let start = MapPoint(latitude: 0, longitude: 0)
 
     private func building(
-        _ id: String, address: String = "架空市", minutes: Int = 40, priority: Int = 2, visited: Bool = false
+        _ id: String, address: String = "架空市", minutes: Int = 40, priority: Int = 2, visited: Bool = false, linked: Bool = true
     ) -> Building {
-        Building(id: id, name: "架空\(id)", address: address, visitMinutes: minutes, priority: priority, visited: visited, createdAt: date)
+        Building(
+            id: id, name: "架空\(id)", address: address, visitMinutes: minutes, priority: priority, visited: visited,
+            createdAt: date, applePlaceId: linked ? "place-\(id)" : nil
+        )
     }
 
     /// A point `steps` × about 1.1 km east of the start.
@@ -35,61 +38,103 @@ struct VisitSuggestionTests {
 
     // MARK: Candidates
 
+    private func candidates(
+        _ buildings: [Building], places: [String: MapPoint], destination: MapPoint? = nil,
+        mode: TravelMode = .car, freeMinutes: Int = 120
+    ) -> VisitCandidates {
+        VisitCandidates(
+            buildings: buildings, places: places, start: start, destination: destination, mode: mode, freeMinutes: freeMinutes
+        )
+    }
+
     @Test func theNearestFiveAreAskedAbout() {
         let buildings = [6, 2, 5, 1, 7, 3, 4].map { building("b\($0)", priority: $0 > 5 ? 3 : 1) }
         let places = Dictionary(uniqueKeysWithValues: (1...7).map { ("b\($0)", east(Double($0))) })
-        let candidates = VisitCandidates(buildings: buildings, city: "架空市", places: places, start: start, freeMinutes: 120)
-        #expect(candidates.nearest.map(\.id) == ["b1", "b2", "b3", "b4", "b5"])
+        let result = candidates(buildings, places: places)
+        #expect(result.nearest.map(\.id) == ["b1", "b2", "b3", "b4", "b5"])
+        #expect(result.beyondLimit.map(\.id) == ["b6", "b7"])
     }
 
     @Test func equalDistancesAreOrderedByID() {
-        let candidates = VisitCandidates(
-            buildings: [building("b2"), building("b1")], city: "架空市",
-            places: ["b1": east(1), "b2": east(-1)], start: start, freeMinutes: 120
-        )
-        #expect(candidates.nearest.map(\.id) == ["b1", "b2"])
+        let result = candidates([building("b2"), building("b1")], places: ["b1": east(1), "b2": east(-1)])
+        #expect(result.nearest.map(\.id) == ["b1", "b2"])
     }
 
-    @Test func visitedBuildingsAndOtherCitiesAreLeftOut() {
-        let candidates = VisitCandidates(
-            buildings: [building("seen", visited: true), building("other", address: "別の市"), building("none", address: ""), building("here", address: "架空市中央区")],
-            city: "架空市", places: ["seen": start, "other": start, "none": start, "here": start], start: start, freeMinutes: 120
-        )
-        #expect(candidates.nearest.map(\.id) == ["here"])
-        #expect(candidates.withoutPlace.isEmpty)
-        #expect(candidates.visitTooLong.isEmpty)
+    /// Nearness is a distance: what the address says, or that there is none, changes nothing.
+    @Test func theAddressDoesNotDecide() {
+        let buildings = [
+            building("empty", address: ""), building("other", address: "別の市"),
+            building("prefecture", address: "架空県架空市"), building("here", address: "架空市"),
+        ]
+        let places = ["empty": east(1), "other": east(2), "prefecture": east(3), "here": east(4)]
+        #expect(candidates(buildings, places: places).nearest.map(\.id) == ["empty", "other", "prefecture", "here"])
     }
 
     @Test func aBuildingWithoutAPlaceIsReported() {
-        // Stored coordinates are not a place (D-022).
-        var unlinked = building("b1")
+        // Stored coordinates are not a place (D-022), and neither is an address.
+        var unlinked = building("b1", linked: false)
         unlinked.latitude = 0
         unlinked.longitude = 0
-        let candidates = VisitCandidates(buildings: [unlinked], city: "架空市", places: [:], start: start, freeMinutes: 120)
-        #expect(candidates.nearest.isEmpty)
-        #expect(candidates.withoutPlace.map(\.id) == ["b1"])
+        let result = candidates([unlinked, building("b2", address: "", linked: false)], places: ["b1": start])
+        #expect(result.nearest.isEmpty)
+        #expect(result.withoutPlace.map(\.id) == ["b1", "b2"])
+        #expect(result.placeUnknown.isEmpty)
+    }
+
+    @Test func aPlaceThatWasNotFetchedIsReportedApart() {
+        let result = candidates([building("b1"), building("b2")], places: ["b2": east(1)])
+        #expect(result.nearest.map(\.id) == ["b2"])
+        #expect(result.placeUnknown.map(\.id) == ["b1"])
+        #expect(result.withoutPlace.isEmpty)
+    }
+
+    /// Every unvisited building is in exactly one list, whatever is wrong with it.
+    @Test func nothingGoesMissing() {
+        let near = (1...6).map { building("near\($0)") }
+        let buildings = near + [
+            building("seen", visited: true), building("long", minutes: 480), building("far"),
+            building("unlinked", address: "", linked: false), building("unfetched"),
+        ]
+        var places = Dictionary(uniqueKeysWithValues: near.map { ($0.id, east(1)) })
+        places["far"] = east(9000)
+        places["seen"] = start
+        let result = candidates(buildings, places: places)
+        let lists = [
+            result.nearest, result.beyondLimit, result.tooFar, result.visitTooLong, result.withoutPlace, result.placeUnknown,
+        ]
+        #expect(lists.map(\.count) == [5, 1, 1, 1, 1, 1])
+        #expect(Set(lists.joined().map(\.id)) == Set(buildings.map(\.id)).subtracting(["seen"]))
     }
 
     /// Near buildings that could never fit must not use up the five requests.
     @Test func visitsLongerThanTheFreeTimeDoNotTakeAPlace() {
         let long = (1...5).map { building("long\($0)", minutes: 51) }
-        let places = Dictionary(uniqueKeysWithValues: long.map { ($0.id, east(1)) } + [("far", east(3))])
-        let candidates = VisitCandidates(
-            buildings: long + [building("far", minutes: 50)], city: "架空市", places: places, start: start, freeMinutes: 60
-        )
-        #expect(candidates.nearest.map(\.id) == ["far"])
-        #expect(candidates.visitTooLong.count == 5)
+        let places = Dictionary(uniqueKeysWithValues: long.map { ($0.id, east(1)) } + [("fits", start)])
+        let result = candidates(long + [building("fits", minutes: 50)], places: places, freeMinutes: 60)
+        #expect(result.nearest.map(\.id) == ["fits"])
+        #expect(result.visitTooLong.count == 5)
+    }
+
+    /// 70 minutes are left for travel: at most 9.3 km on foot, 140 km by car, 373 km by train.
+    @Test(arguments: [(TravelMode.walk, 4.6, 4.7), (.car, 69.9, 70.1), (.transit, 186.6, 186.8)])
+    func outOfReachIsNotAskedAbout(_ mode: TravelMode, _ within: Double, _ outside: Double) {
+        let kilometre = 1000 / start.distance(to: MapPoint(latitude: 0, longitude: 1))
+        let places = [
+            "within": MapPoint(latitude: 0, longitude: within * kilometre),
+            "outside": MapPoint(latitude: 0, longitude: outside * kilometre),
+        ]
+        let result = candidates([building("outside"), building("within")], places: places, mode: mode)
+        #expect(result.nearest.map(\.id) == ["within"])
+        #expect(result.tooFar.map(\.id) == ["outside"])
     }
 
     @Test func anotherDestinationCountsTowardTheDistance() {
         let places = ["behind": east(-1), "onTheWay": east(5)]
         let buildings = [building("behind"), building("onTheWay")]
-        let back = VisitCandidates(buildings: buildings, city: "架空市", places: places, start: start, freeMinutes: 120)
-        #expect(back.nearest.map(\.id) == ["behind", "onTheWay"])
-        let onward = VisitCandidates(
-            buildings: buildings, city: "架空市", places: places, start: start, destination: east(10), freeMinutes: 120
-        )
-        #expect(onward.nearest.map(\.id) == ["onTheWay", "behind"])
+        #expect(candidates(buildings, places: places).nearest.map(\.id) == ["behind", "onTheWay"])
+        #expect(candidates(buildings, places: places, destination: east(10)).nearest.map(\.id) == ["onTheWay", "behind"])
+        // The way on to a distant destination counts, even from a building at the start.
+        #expect(candidates([building("here")], places: ["here": start], destination: east(1000), mode: .walk).tooFar.map(\.id) == ["here"])
     }
 
     // MARK: Fitting
@@ -146,12 +191,11 @@ struct VisitSuggestionTests {
 
     @Test(arguments: [0, -30])
     func withoutFreeTimeNothingFits(_ freeMinutes: Int) {
-        let candidates = VisitCandidates(
-            buildings: [building("b1", minutes: 5)], city: "架空市", places: ["b1": start], start: start, freeMinutes: freeMinutes
-        )
-        #expect(candidates.nearest.isEmpty)
-        let result = VisitSuggestions(candidates: [building("b1", minutes: 5)], travelTimes: ["b1": times(0, 0)], freeMinutes: freeMinutes)
-        #expect(result.fitting.isEmpty)
+        let result = candidates([building("b1", minutes: 5)], places: ["b1": start], freeMinutes: freeMinutes)
+        #expect(result.nearest.isEmpty)
+        #expect(result.visitTooLong.count == 1)
+        let asked = VisitSuggestions(candidates: [building("b1", minutes: 5)], travelTimes: ["b1": times(0, 0)], freeMinutes: freeMinutes)
+        #expect(asked.fitting.isEmpty)
     }
 
     // MARK: Until a clock time
