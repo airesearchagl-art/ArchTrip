@@ -351,7 +351,10 @@ struct LocalizationTests {
             "Time and mode": "時間と移動手段",
             "Find buildings": "行ける建築を探す",
             "Locating the buildings…": "建築の場所を確認中…",
-            "The starting point and the buildings are sent to Apple Maps to get the travel times.": "移動時間を調べるため、出発地と建築の場所をApple Mapsに送ります。",
+            "The starting point, any other place you go on to, and the buildings are sent to Apple Maps to get the travel times.": "移動時間を調べるため、出発地、見学の後に向かう別の場所、建築の場所をApple Mapsに送ります。",
+            "The last answer was cleared because it was old. Search again.": "時間がたったため、前の結果を消しました。もう一度探してください。",
+            "Stopped while locating the buildings: no network connection.": "通信できないため、建築の場所の確認を途中で止めました。",
+            "Stopped while locating the buildings: too many requests to Apple Maps. Try again in a while.": "Apple Mapsへの問い合わせが多すぎて断られたため、建築の場所の確認を途中で止めました。しばらくしてからお試しください。",
             "That time has already passed today.": "今日のその時刻は、もう過ぎています。",
             "No building is known to fit into this time.": "この時間に収まると分かった建築はありません。",
             "Opening hours aren't included. Check them before you go.": "開館時間は計算に入っていません。行く前に確かめてください。",
@@ -370,6 +373,7 @@ struct LocalizationTests {
         #expect(String(format: try japanese("Checking travel times, nearest first: %lld done"), 3) == "近い順に移動時間を確認中：3件済み")
         #expect(String(format: try japanese("Farther away, not checked: %lld"), 2) == "これより遠く、調べていない：2件")
         #expect(String(format: try japanese("The search goes from near to far and ends once %lld buildings fit, %lld were checked, or Apple Maps stops answering."), 5, 15) == "近い順に調べ、5件が収まるか、15件を調べるか、Apple Mapsが応答しなくなると止まります。")
+        #expect(String(format: try japanese("Place found, travel time not checked: %lld"), 2) == "場所は分かり、移動時間を調べていない：2件")
         #expect(String(format: try japanese("Place not picked yet: %lld"), 3) == "場所が未選択：3件")
         #expect(String(format: try japanese("Place couldn't be fetched: %lld"), 3) == "場所を取得できない：3件")
         #expect(String(format: try japanese("Too far for this time: %lld"), 3) == "この時間では遠すぎる：3件")

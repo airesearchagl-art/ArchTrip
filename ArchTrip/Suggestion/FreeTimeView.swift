@@ -19,6 +19,7 @@ struct FreeTimeView: View {
     @Environment(AppSession.self) private var session
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
+    @Environment(\.scenePhase) private var scenePhase
     @State private var start: TravelPoint?
     /// Where to go after the visit; back to the start when nil.
     @State private var destination: TravelPoint?
@@ -78,6 +79,17 @@ struct FreeTimeView: View {
         // A search for other conditions is abandoned; an answer already shown is marked.
         .onChange(of: request) { search.cancel() }
         .onDisappear { search.cancel() }
+        // An answer is about leaving now: looked at when it appears, every minute after, and
+        // on the way back to the app.
+        .task(id: search.phase) {
+            while !Task.isCancelled {
+                search.dropIfOld()
+                try? await Task.sleep(for: .seconds(60))
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { search.dropIfOld() }
+        }
     }
 
     private var form: some View {
@@ -161,11 +173,11 @@ struct FreeTimeView: View {
                 progress(Text("Locating the buildings…"))
             case .routing(let done):
                 progress(Text("Checking travel times, nearest first: \(done) done"))
-            case .idle, .timeHasPassed, .finished:
+            case .idle, .timeHasPassed, .finished, .tooOld:
                 EmptyView()
             }
         } footer: {
-            Text("The starting point and the buildings are sent to Apple Maps to get the travel times.")
+            Text("The starting point, any other place you go on to, and the buildings are sent to Apple Maps to get the travel times.")
         }
     }
 
@@ -188,7 +200,12 @@ struct FreeTimeView: View {
 
     @ViewBuilder
     private var answer: some View {
-        if let answered = search.request, !search.isSearching {
+        if search.phase == .tooOld {
+            Section {
+                Label("The last answer was cleared because it was old. Search again.", systemImage: "arrow.clockwise")
+                    .foregroundStyle(.secondary)
+            }
+        } else if let answered = search.request, !search.isSearching {
             if answered != request {
                 Section {
                     Label("The inputs changed. Search again.", systemImage: "arrow.clockwise")
@@ -200,11 +217,31 @@ struct FreeTimeView: View {
                         .foregroundStyle(.orange)
                 }
             } else if case .finished(let outcome) = search.phase {
-                fittingSection(outcome, answered)
+                if let refusal = outcome.refusal {
+                    refusalSection(refusal)
+                } else {
+                    fittingSection(outcome, answered)
+                }
                 notFittingSection(outcome)
                 unknownSection(outcome)
                 notAskedSection(outcome)
             }
+        }
+    }
+
+    /// The search ended before anything can be said about what fits.
+    private func refusalSection(_ refusal: PlaceFetchFailure) -> some View {
+        Section {
+            Label {
+                if refusal == .offline {
+                    Text("Stopped while locating the buildings: no network connection.")
+                } else {
+                    Text("Stopped while locating the buildings: too many requests to Apple Maps. Try again in a while.")
+                }
+            } icon: {
+                Image(systemName: "exclamationmark.triangle")
+            }
+            .foregroundStyle(.orange)
         }
     }
 
@@ -275,7 +312,9 @@ struct FreeTimeView: View {
     private func notAskedSection(_ outcome: FreeTimeSearch.Outcome) -> some View {
         let candidates = outcome.candidates
         let groups: [(title: LocalizedStringKey, buildings: [Building])] = [
-            ("Farther away, not checked: \(outcome.notAsked.count)", outcome.notAsked),
+            (outcome.refusal == nil
+                ? "Farther away, not checked: \(outcome.notAsked.count)"
+                : "Place found, travel time not checked: \(outcome.notAsked.count)", outcome.notAsked),
             ("Place not picked yet: \(candidates.withoutPlace.count)", candidates.withoutPlace),
             ("Place couldn't be fetched: \(candidates.placeUnknown.count)", candidates.placeUnknown),
             ("Too far for this time: \(candidates.tooFar.count)", candidates.tooFar),
@@ -298,7 +337,7 @@ struct FreeTimeView: View {
             } header: {
                 Text("Not checked")
             } footer: {
-                if !outcome.notAsked.isEmpty {
+                if !outcome.notAsked.isEmpty, outcome.refusal == nil {
                     Text("The search goes from near to far and ends once \(FreeTimeSearch.enough) buildings fit, \(FreeTimeSearch.maxAsked) were checked, or Apple Maps stops answering.")
                 }
             }

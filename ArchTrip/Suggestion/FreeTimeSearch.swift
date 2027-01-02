@@ -6,7 +6,8 @@ import Observation
 ///
 /// Apple Maps is asked about the nearest buildings first and then about farther ones, until
 /// `enough` of them fit, `maxAsked` were asked about, or Apple Maps stops answering. What
-/// was not asked about is reported, never taken as not fitting.
+/// was not asked about is reported, never taken as not fitting. When Apple Maps already
+/// refuses to say where the buildings are, no travel time is asked for.
 ///
 /// Every search carries a token that is never reused, as in `TravelSearch`: whatever
 /// arrives after a cancel, a newer search or the deadline changes nothing. At the deadline
@@ -18,6 +19,8 @@ final class FreeTimeSearch {
     nonisolated static let enough = 5
     /// Two requests per building, and Apple Maps refuses an app that asks too often.
     nonisolated static let maxAsked = 15
+    /// An answer is dropped after this time: it says what fits when leaving at its start.
+    nonisolated static let shelfLife: TimeInterval = 30 * 60
 
     nonisolated enum Limit: Hashable, Sendable {
         case hours(Int)
@@ -54,6 +57,8 @@ final class FreeTimeSearch {
         let points: [String: TravelPoint]
         /// Why Apple Maps gave no travel time, by Building ID.
         let failures: [String: PlaceFetchFailure]
+        /// Why the search ended while locating the buildings, when it did.
+        let refusal: PlaceFetchFailure?
         /// The moment the free time is counted from.
         let startedAt: Date
     }
@@ -65,11 +70,16 @@ final class FreeTimeSearch {
         /// How many buildings Apple Maps has answered for.
         case routing(done: Int)
         case finished(Outcome)
+        /// The answer was dropped because of its age.
+        case tooOld
     }
 
     private(set) var phase: Phase = .idle
     /// The request `phase` belongs to.
     private(set) var request: Request?
+
+    /// When the shown answer was asked for.
+    private var startedAt: Date?
 
     private let router: any TravelRouting
     private let timeout: Duration
@@ -91,17 +101,18 @@ final class FreeTimeSearch {
     var isSearching: Bool {
         switch phase {
         case .locating, .routing: true
-        case .idle, .timeHasPassed, .finished: false
+        case .idle, .timeHasPassed, .finished, .tooOld: false
         }
     }
 
     /// - Parameter locate: fetches the places of these Place IDs; one it leaves out could
     ///   not be fetched. Asked only for buildings whose visit fits at all.
-    func search(_ request: Request, locate: @escaping (Set<String>) async -> [String: ResolvedPlace]) {
+    func search(_ request: Request, locate: @escaping (Set<String>) async -> PlaceDirectory.Fetched) {
         if isSearching, request == self.request { return }
         cancelInFlight()
         self.request = request
         let startedAt = now()
+        self.startedAt = startedAt
         guard let freeMinutes = request.limit.minutes(from: startedAt, calendar: calendar) else {
             phase = .timeHasPassed
             return
@@ -112,16 +123,16 @@ final class FreeTimeSearch {
             !$0.visited && $0.visitMinutes + VisitSuggestions.marginMinutes <= freeMinutes
         }
         tasks.append(Task {
-            let places = await locate(Set(wanted.compactMap(\.applePlaceId)))
+            let fetched = await locate(Set(wanted.compactMap(\.applePlaceId)))
             guard current == self.token else { return }
             var points: [String: TravelPoint] = [:]
             for building in wanted {
-                guard let placeID = building.applePlaceId, let place = places[placeID] else { continue }
+                guard let placeID = building.applePlaceId, let place = fetched.places[placeID] else { continue }
                 points[building.id] = TravelPoint(
                     name: building.name, latitude: place.latitude, longitude: place.longitude, placeID: placeID
                 )
             }
-            self.route(request, points: points, startedAt: startedAt, freeMinutes: freeMinutes)
+            self.route(request, points: points, refusal: fetched.refusal, startedAt: startedAt, freeMinutes: freeMinutes)
         })
     }
 
@@ -133,9 +144,21 @@ final class FreeTimeSearch {
         request = nil
     }
 
+    /// Drops an answer that is no longer about now. The screen calls this while it shows one
+    /// and whenever it comes back.
+    func dropIfOld() {
+        guard let startedAt, !isSearching, phase != .idle, phase != .tooOld else { return }
+        // A clock set back makes an answer as doubtful as an old one.
+        guard !(0..<Self.shelfLife).contains(now().timeIntervalSince(startedAt)) else { return }
+        phase = .tooOld
+        request = nil
+    }
+
     // MARK: Private
 
-    private func route(_ request: Request, points: [String: TravelPoint], startedAt: Date, freeMinutes: Int) {
+    private func route(
+        _ request: Request, points: [String: TravelPoint], refusal: PlaceFetchFailure?, startedAt: Date, freeMinutes: Int
+    ) {
         let candidates = VisitCandidates(
             buildings: request.buildings, places: points.mapValues(\.mapPoint),
             start: request.start.mapPoint, destination: request.destination?.mapPoint,
@@ -158,14 +181,14 @@ final class FreeTimeSearch {
             phase = .finished(Outcome(
                 candidates: candidates, suggestions: suggestions(),
                 notAsked: Array(candidates.reachable.dropFirst(asked.count)),
-                points: points, failures: failures, startedAt: startedAt
+                points: points, failures: failures, refusal: refusal, startedAt: startedAt
             ))
         }
 
         /// Asks about as many more buildings as could still be needed, all at once, and
         /// decides again when every one of them is answered.
         func askMore() {
-            let refused = failures.values.contains { $0 == .throttled || $0 == .offline }
+            let refused = refusal != nil || failures.values.contains(where: \.refusesOthers)
             let missing = min(Self.enough - suggestions().fitting.count, Self.maxAsked - asked.count)
             let next = refused ? [] : candidates.reachable.dropFirst(asked.count).prefix(max(0, missing))
             guard !next.isEmpty else { return finish() }

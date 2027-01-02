@@ -2599,6 +2599,16 @@
         }
       }
     },
+    "Place found, travel time not checked: %lld" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "場所は分かり、移動時間を調べていない：%lld件"
+          }
+        }
+      }
+    },
     "Place not available offline" : {
       "localizations" : {
         "ja" : {
@@ -3259,6 +3269,26 @@
         }
       }
     },
+    "Stopped while locating the buildings: no network connection." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通信できないため、建築の場所の確認を途中で止めました。"
+          }
+        }
+      }
+    },
+    "Stopped while locating the buildings: too many requests to Apple Maps. Try again in a while." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Mapsへの問い合わせが多すぎて断られたため、建築の場所の確認を途中で止めました。しばらくしてからお試しください。"
+          }
+        }
+      }
+    },
     "Syncing…" : {
       "localizations" : {
         "ja" : {
@@ -3335,6 +3365,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "条件が変わりました。再検索してください。"
+          }
+        }
+      }
+    },
+    "The last answer was cleared because it was old. Search again." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間がたったため、前の結果を消しました。もう一度探してください。"
           }
         }
       }
@@ -3539,12 +3579,12 @@
         }
       }
     },
-    "The starting point and the buildings are sent to Apple Maps to get the travel times." : {
+    "The starting point, any other place you go on to, and the buildings are sent to Apple Maps to get the travel times." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "移動時間を調べるため、出発地と建築の場所をApple Mapsに送ります。"
+            "value" : "移動時間を調べるため、出発地、見学の後に向かう別の場所、建築の場所をApple Mapsに送ります。"
           }
         }
       }

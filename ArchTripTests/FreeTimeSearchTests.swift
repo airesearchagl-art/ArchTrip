@@ -1,4 +1,5 @@
 import Foundation
+import MapKit
 import Testing
 @testable import ArchTrip
 
@@ -16,14 +17,15 @@ struct FreeTimeSearchTests {
         }
 
         var minutes: [String: Double] = [:]
-        var failures: [String: PlaceFetchFailure] = [:]
+        /// Errors as MapKit and the network throw them: the search classifies them itself.
+        var errors: [String: any Error] = [:]
         private(set) var calls: [Call] = []
         private var waiting: [CheckedContinuation<Void, Never>] = []
 
         func route(from: TravelPoint, to: TravelPoint, mode: TravelMode, anchor: TravelAnchor) async throws -> TravelResult {
             let way = "\(from.name)>\(to.name)"
             calls.append(Call(way: way, mode: mode, anchor: anchor))
-            if let failure = failures[way] { throw failure }
+            if let error = errors[way] { throw error }
             if minutes[way] == nil { await withCheckedContinuation { waiting.append($0) } }
             return TravelResult(
                 mode: mode, kind: .eta(distance: 0), expectedTravelTime: (minutes[way] ?? 1) * 60,
@@ -63,9 +65,9 @@ struct FreeTimeSearchTests {
     }
 
     /// Every place asked for, a little east of the start.
-    private func places(_ identifiers: Set<String>) -> [String: ResolvedPlace] {
-        identifiers.reduce(into: [:]) {
-            $0[$1] = ResolvedPlace(identifier: $1, name: "Apple \($1)", address: nil, latitude: 0, longitude: 0.01)
+    private func places(_ identifiers: Set<String>) -> PlaceDirectory.Fetched {
+        identifiers.reduce(into: .init()) {
+            $0.places[$1] = ResolvedPlace(identifier: $1, name: "Apple \($1)", address: nil, latitude: 0, longitude: 0.01)
         }
     }
 
@@ -123,7 +125,7 @@ struct FreeTimeSearchTests {
         ]
         search.search(request(buildings)) { identifiers in
             asked.append(identifiers)
-            return [:]
+            return .init()
         }
         await settle("finished") { outcome(search) != nil }
         #expect(asked == [["place-lost"]])
@@ -136,7 +138,7 @@ struct FreeTimeSearchTests {
 
     @Test func oneFailureLeavesTheOthers() async throws {
         router.minutes = ["start>b1": 5, "b1>start": 5, "start>b3": 5]
-        router.failures = ["start>b2": .notFound, "b3>start": .server]
+        router.errors = ["start>b2": MKError(.directionsNotFound), "b3>start": MKError(.serverFailure)]
         let search = makeSearch()
         search.search(request([building("b1"), building("b2"), building("b3")]), locate: places)
         await settle("finished") { outcome(search) != nil }
@@ -149,11 +151,11 @@ struct FreeTimeSearchTests {
     // MARK: How far the search goes
 
     /// Buildings 1, 2, 3, … lie that many steps of about 11 m east of the start.
-    private func line(_ count: Int) -> (buildings: [Building], locate: (Set<String>) async -> [String: ResolvedPlace]) {
+    private func line(_ count: Int) -> (buildings: [Building], locate: (Set<String>) async -> PlaceDirectory.Fetched) {
         let steps = Dictionary(uniqueKeysWithValues: (1...count).map { ("place-\($0)", Double($0)) })
         return ((1...count).reversed().map { building("\($0)") }, { identifiers in
-            identifiers.reduce(into: [:]) {
-                $0[$1] = ResolvedPlace(identifier: $1, name: nil, address: nil, latitude: 0, longitude: steps[$1]! / 10_000)
+            identifiers.reduce(into: .init()) {
+                $0.places[$1] = ResolvedPlace(identifier: $1, name: nil, address: nil, latitude: 0, longitude: steps[$1]! / 10_000)
             }
         })
     }
@@ -215,7 +217,7 @@ struct FreeTimeSearchTests {
     func aRefusalEndsTheSearch(_ refusal: PlaceFetchFailure) async throws {
         let (buildings, locate) = line(9)
         answer(9)
-        router.failures = ["start>2": refusal]
+        router.errors = ["start>2": refusal == .throttled ? MKError(.loadingThrottled) : URLError(.notConnectedToInternet)]
         let search = makeSearch()
         search.search(request(buildings), locate: locate)
         await settle("finished") { outcome(search) != nil }
@@ -310,7 +312,7 @@ struct FreeTimeSearchTests {
     @Test func theSameSearchIsNotRepeatedWhileItRuns() async {
         let search = makeSearch()
         var fetches = 0
-        func locate(_ identifiers: Set<String>) async -> [String: ResolvedPlace] {
+        func locate(_ identifiers: Set<String>) async -> PlaceDirectory.Fetched {
             fetches += 1
             return places(identifiers)
         }
@@ -342,10 +344,79 @@ struct FreeTimeSearchTests {
         let passed = request([building("b1")], limit: .until(hour: 14, minute: 0))
         search.search(passed) { _ in
             Issue.record("nothing to locate")
-            return [:]
+            return .init()
         }
         #expect(search.phase == .timeHasPassed)
         #expect(search.request == passed)
         #expect(!search.isSearching)
+    }
+
+    /// Apple Maps refused to say where some buildings are: nothing more is asked, and what
+    /// is known so far is not taken for the whole answer.
+    @Test func aRefusalWhileLocatingEndsTheSearch() async throws {
+        let search = makeSearch()
+        search.search(request([building("b1"), building("b2")])) { _ in
+            var fetched = places(["place-b1"])
+            fetched.refusal = .throttled
+            return fetched
+        }
+        await settle("finished") { outcome(search) != nil }
+        let found = try #require(outcome(search))
+        #expect(found.refusal == .throttled)
+        #expect(found.notAsked.map(\.id) == ["b1"])
+        #expect(found.candidates.placeUnknown.map(\.id) == ["b2"])
+        #expect(found.suggestions.fitting.isEmpty)
+        #expect(router.calls.isEmpty)
+    }
+
+    // MARK: Age
+
+    final class Clock {
+        var date: Date
+        init(_ date: Date) { self.date = date }
+    }
+
+    @Test(arguments: [30.0 * 60, 24 * 3600, -1])
+    func anOldAnswerIsDropped(_ age: TimeInterval) async {
+        router.minutes = ["start>b1": 5, "b1>start": 5]
+        let clock = Clock(date)
+        let search = FreeTimeSearch(router: router, calendar: calendar, now: { clock.date })
+        search.search(request([building("b1")]), locate: places)
+        await settle("finished") { outcome(search) != nil }
+        clock.date = date.addingTimeInterval(30 * 60 - 1)
+        search.dropIfOld()
+        #expect(outcome(search) != nil, "still about now")
+        clock.date = date.addingTimeInterval(age)
+        search.dropIfOld()
+        #expect(search.phase == .tooOld)
+        #expect(search.request == nil)
+        // Asking again brings a new answer.
+        search.search(request([building("b1")]), locate: places)
+        await settle("finished again") { outcome(search)?.startedAt == clock.date }
+    }
+
+    @Test func aPassedTimeIsNotSaidTheNextDay() {
+        let clock = Clock(date)
+        let search = FreeTimeSearch(router: router, calendar: calendar, now: { clock.date })
+        search.search(request([building("b1")], limit: .until(hour: 14, minute: 0)), locate: places)
+        clock.date = date.addingTimeInterval(12 * 3600)
+        search.dropIfOld()
+        #expect(search.phase == .tooOld)
+    }
+
+    @Test func onlyAnAnswerCanBeOld() async {
+        let clock = Clock(date)
+        let search = FreeTimeSearch(router: router, calendar: calendar, now: { clock.date })
+        search.dropIfOld()
+        #expect(search.phase == .idle)
+        search.search(request([building("b1")]), locate: places)
+        await settle("waiting for the router") { !router.calls.isEmpty }
+        clock.date = date.addingTimeInterval(3600)
+        search.dropIfOld()
+        #expect(search.isSearching)
+        search.cancel()
+        search.dropIfOld()
+        #expect(search.phase == .idle)
+        router.release()
     }
 }

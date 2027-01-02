@@ -134,13 +134,38 @@ struct PlaceDirectoryTests {
         fetcher.script("D", .failure(.server), .place(Self.place("D")))
         let directory = PlaceDirectory(fetcher: fetcher)
         directory.updateDocumentReferences(["A", "B", "C", "D"])
-        let places = await directory.fetchAll(["A", "B", "C", "D"])
-        #expect(places == ["A": Self.place("A"), "B": Self.place("B"), "C": Self.place("C")])
+        let fetched = await directory.fetchAll(["A", "B", "C", "D"])
+        #expect(fetched == .init(places: ["A": Self.place("A"), "B": Self.place("B"), "C": Self.place("C")]))
         #expect(fetcher.fetchCount == 4)
         #expect(["A", "B", "C", "D"].allSatisfy { directory.interest(in: $0) == 0 })
-        #expect(await directory.fetchAll(["A"]) == ["A": Self.place("A")])
+        #expect(await directory.fetchAll(["A"]).places == ["A": Self.place("A")])
         #expect(fetcher.fetchCount == 4, "a fresh value is not refetched")
-        #expect(await directory.fetchAll([]).isEmpty)
+        #expect(await directory.fetchAll([]) == .init())
+    }
+
+    /// The rest would be refused too: only those already on their way are asked for.
+    @Test(arguments: [PlaceFetchFailure.throttled, .offline])
+    func fetchAllEndsAtARefusal(_ refusal: PlaceFetchFailure) async {
+        let fetcher = FakeFetcher()
+        let ids = (10..<90).map { "P\($0)" }
+        for id in ids { fetcher.script(id, id < "P20" ? .place(Self.place(id)) : .failure(refusal)) }
+        let directory = PlaceDirectory(fetcher: fetcher)
+        directory.updateDocumentReferences(Set(ids))
+        let fetched = await directory.fetchAll(Set(ids))
+        #expect(fetched.refusal == refusal)
+        #expect(Set(fetched.places.keys) == Set(ids.prefix(10)))
+        #expect((11...12).contains(fetcher.fetchCount))
+        #expect(directory.isIdle)
+    }
+
+    /// Asking more often than the limit of held values keeps every one of them.
+    @Test func fetchAllKeepsMoreThanTheDirectoryDoes() async {
+        let fetcher = FakeFetcher()
+        for id in ["A", "B", "C", "D"] { fetcher.script(id, .place(Self.place(id))) }
+        let directory = makeDirectory(fetcher, clock: Clock(), configuration: Self.configuration(maxEntries: 2))
+        directory.updateDocumentReferences(["A", "B", "C", "D"])
+        #expect(await directory.fetchAll(["A", "B"]).places.count == 2)
+        #expect(await directory.fetchAll(["A", "B", "C", "D"]).places.count == 4)
     }
 
     @Test func fetchAllTriesAShownFailureAgain() async {
@@ -150,8 +175,8 @@ struct PlaceDirectoryTests {
         configuration.minManualRetryInterval = 0
         let directory = makeDirectory(fetcher, clock: Clock(), configuration: configuration)
         let token = directory.retain("A")
-        #expect(await directory.fetchAll(["A"]).isEmpty)
-        #expect(await directory.fetchAll(["A"]) == ["A": Self.place("A")])
+        #expect(await directory.fetchAll(["A"]) == .init(refusal: .offline))
+        #expect(await directory.fetchAll(["A"]) == .init(places: ["A": Self.place("A")]))
         directory.release(token)
     }
 
@@ -162,10 +187,10 @@ struct PlaceDirectoryTests {
         let directory = makeDirectory(fetcher, clock: Clock())
         directory.updateDocumentReferences(["A", "B"])
         let began = ContinuousClock.now
-        #expect(await directory.fetchAll(["A", "B"], timeout: .milliseconds(100)) == ["A": Self.place("A")])
+        #expect(await directory.fetchAll(["A", "B"], timeout: .milliseconds(100)).places == ["A": Self.place("A")])
         #expect(ContinuousClock.now - began < .seconds(3))
         await settle("the unanswered request is cancelled") { fetcher.cancelled == ["B"] }
-        let task = Task { await directory.fetchAll(["B"]).isEmpty }
+        let task = Task { await directory.fetchAll(["B"]).places.isEmpty }
         await settle("asked again") { fetcher.calls == ["A", "B", "B"] || fetcher.calls == ["B", "A", "B"] }
         task.cancel()
         #expect(await task.value)
