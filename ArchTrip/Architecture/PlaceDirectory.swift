@@ -50,6 +50,9 @@ nonisolated enum PlaceFetchFailure: Error, Hashable, Sendable, CaseIterable {
     case server
     /// Apple Maps no longer resolves the ID. Never retried automatically.
     case notFound
+
+    /// Whether another request right after this one would fail the same way.
+    var refusesOthers: Bool { self == .throttled || self == .offline }
 }
 
 /// Resolves a Place ID. Throws `PlaceFetchFailure` (or `CancellationError`); should stop
@@ -193,6 +196,48 @@ final class PlaceDirectory {
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(3600))
         }
+    }
+
+    /// What `fetchAll` got.
+    struct Fetched: Equatable {
+        var places: [String: ResolvedPlace] = [:]
+        /// Why the fetching ended before every place was asked for, when it did.
+        var refusal: PlaceFetchFailure?
+    }
+
+    /// Fetches `identifiers` once each and returns those that resolved, when every one is
+    /// answered or at `timeout`. Shown failures are tried again first. Once Apple Maps
+    /// refuses, or there is no network, no more places are asked for: the rest would only
+    /// be refused too. Interest lasts only for the call: cancelling the calling task stops
+    /// the fetches nobody else wants.
+    func fetchAll(_ identifiers: Set<String>, timeout: Duration = .seconds(30)) async -> Fetched {
+        sweep()
+        // Taken first: a value nobody holds may be discarded while others are fetched.
+        var places = identifiers.reduce(into: [String: ResolvedPlace]()) { $0[$1] = place(for: $1) }
+        var waiting = identifiers.subtracting(places.keys).sorted()[...]
+        var asked: [String] = []
+        var tokens: [HoldToken] = []
+        defer { for token in tokens { release(token) } }
+        var refusal: PlaceFetchFailure?
+        let deadline = ContinuousClock.now + timeout
+        while ContinuousClock.now < deadline {
+            let loading = asked.count { state(for: $0) == .loading }
+            refusal = asked.lazy.compactMap { identifier -> PlaceFetchFailure? in
+                guard case .failed(let failure, _, _) = self.state(for: identifier), failure.refusesOthers else { return nil }
+                return failure
+            }.first
+            if refusal != nil || (loading == 0 && waiting.isEmpty) { break }
+            // Only as many as run at once, so that few are on their way at a refusal.
+            if loading < configuration.concurrency, let next = waiting.popFirst() {
+                asked.append(next)
+                tokens.append(retain(next))
+                if case .failed = state(for: next) { retry(next) }
+                continue
+            }
+            do { try await Task.sleep(for: .milliseconds(20)) } catch { break }
+        }
+        for identifier in asked { places[identifier] = place(for: identifier) }
+        return Fetched(places: places, refusal: refusal)
     }
 
     func retain(_ identifier: String) -> HoldToken {

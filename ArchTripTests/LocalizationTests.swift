@@ -36,10 +36,10 @@ struct LocalizationTests {
         }
     }
 
-    /// G6-UX-01: the gap row is labelled "Travel / Free Time"; the old key is gone.
+    /// G6-UX-01: the gap row is labelled "Travel / Free Time", never free time alone. "Free
+    /// time" on its own names the tab that suggests buildings (`japaneseFreeTimeStrings`).
     @Test func travelFreeTimeWording() throws {
         #expect(try japanese("Travel / Free Time") == "移動時間・空き時間")
-        #expect(try japanese("Free time") == "<missing>")
     }
 
     @Test func japaneseG5RepairStrings() throws {
@@ -329,6 +329,58 @@ struct LocalizationTests {
         #expect(String(format: try japanese("Too long, out of range or not allowed: %@"), "メモ") == "長すぎる、範囲の外、または使えない値です：メモ")
         #expect(String(format: try japanese("This item can't be in the list: %@"), "visited") == "リストに入れられない項目です：visited")
         #expect(String(format: try japanese("The list can't say where a building is (%@). You pick the place from Apple Maps after adding."), "latitude") == "リストには、建築の位置（latitude）を入れられません。場所は、追加した後にApple Mapsから選びます。")
+    }
+
+    @Test func japaneseFreeTimeStrings() throws {
+        let expected = [
+            "Free time": "空き時間",
+            "Buildings not loaded yet": "建築をまだ読み込めていません",
+            "Not connected to the server, and no building to visit is stored on this device.": "サーバーとつながっていません。この端末に残っている控えには、見に行く建築がありません。",
+            "No buildings to visit": "見に行く建築がありません",
+            "Add buildings you want to visit in the Architecture tab.": "「建築」のタブで、見学したい建築を追加してください。",
+            "Starting point": "出発地",
+            "Change the starting point": "出発地を変える",
+            "After the visit": "見学の後",
+            "Back to the starting point": "出発地に戻る",
+            "Return to the starting point instead": "出発地に戻ることにする",
+            "Go on to another place instead": "別の場所へ向かうことにする",
+            "Pick the starting point": "出発地を選ぶ",
+            "Search for the station or hotel you start from. It isn't saved.": "出発する駅やホテルを検索してください。保存はしません。",
+            "Until…": "時刻まで",
+            "Until what time today": "今日の何時まで",
+            "Time and mode": "時間と移動手段",
+            "Find buildings": "行ける建築を探す",
+            "Locating the buildings…": "建築の場所を確認中…",
+            "The starting point, any other place you go on to, and the buildings are sent to Apple Maps to get the travel times.": "移動時間を調べるため、出発地、見学の後に向かう別の場所、建築の場所をApple Mapsに送ります。",
+            "The last answer was cleared because it was old. Search again.": "時間がたったため、前の結果を消しました。もう一度探してください。",
+            "Stopped while locating the buildings: no network connection.": "通信できないため、建築の場所の確認を途中で止めました。",
+            "Stopped while locating the buildings: too many requests to Apple Maps. Try again in a while.": "Apple Mapsへの問い合わせが多すぎて断られたため、建築の場所の確認を途中で止めました。しばらくしてからお試しください。",
+            "That time has already passed today.": "今日のその時刻は、もう過ぎています。",
+            "No building is known to fit into this time.": "この時間に収まると分かった建築はありません。",
+            "Opening hours aren't included. Check them before you go.": "開館時間は計算に入っていません。行く前に確かめてください。",
+            "Opens directions in Apple Maps": "Apple Mapsで経路を開きます",
+            "Doesn't fit": "時間に収まらない建築",
+            "Travel time unknown": "移動時間が分からない建築",
+            "Not checked": "移動時間を調べていない建築",
+            "Pick a point": "地点を選ぶ",
+        ]
+        for (key, value) in expected {
+            #expect(try japanese(key) == value, "\(key)")
+        }
+        #expect(String(format: try japanese("Buildings that fit, if you leave at %@"), "14:05") == "14:05に出発して行ける建築")
+        #expect(String(format: try japanese("Tap a building for directions in Apple Maps. The time left includes %lld minutes to spare."), 10) == "建築を押すと、Apple Mapsの経路が開きます。残り時間には、余裕の10分を含みます。")
+        #expect(String(format: try japanese("%lld min short"), 7) == "7分足りません")
+        #expect(String(format: try japanese("Checking travel times, nearest first: %lld done"), 3) == "近い順に移動時間を確認中：3件済み")
+        #expect(String(format: try japanese("Farther away, not checked: %lld"), 2) == "これより遠く、調べていない：2件")
+        #expect(String(format: try japanese("The search goes from near to far and ends once %lld buildings fit, %lld were checked, or Apple Maps stops answering."), 5, 15) == "近い順に調べ、5件が収まるか、15件を調べるか、Apple Mapsが応答しなくなると止まります。")
+        #expect(String(format: try japanese("Place found, travel time not checked: %lld"), 2) == "場所は分かり、移動時間を調べていない：2件")
+        #expect(String(format: try japanese("Place not picked yet: %lld"), 3) == "場所が未選択：3件")
+        #expect(String(format: try japanese("Place couldn't be fetched: %lld"), 3) == "場所を取得できない：3件")
+        #expect(String(format: try japanese("Too far for this time: %lld"), 3) == "この時間では遠すぎる：3件")
+        #expect(String(format: try japanese("The visit alone takes too long: %lld"), 3) == "見学だけで時間を超える：3件")
+        #expect(String(format: try japanese("%lld min there, %lld min visit, %lld min back"), 12, 40, 13) == "行き12分、見学40分、戻り13分")
+        #expect(String(format: try japanese("%lld min there, %lld min visit, %lld min to the next place"), 12, 40, 13) == "行き12分、見学40分、次の場所まで13分")
+        #expect(String(format: try japanese("%lld min left"), 55) == "残り55分")
     }
 
     @Test func japaneseFormatStringsKeepSpecifiers() throws {
