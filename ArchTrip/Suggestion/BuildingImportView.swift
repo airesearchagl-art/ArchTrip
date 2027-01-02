@@ -129,6 +129,12 @@ struct BuildingImportView: View {
                     Label("Copy the request for Claude", systemImage: "doc.on.doc")
                 }
             }
+            // "Copied" is shown briefly: the clipboard may hold something else later.
+            .task(id: hasCopiedRequest) {
+                guard hasCopiedRequest else { return }
+                do { try await Task.sleep(for: .seconds(3)) } catch { return }
+                hasCopiedRequest = false
+            }
         } header: {
             Text("No list yet?")
         } footer: {

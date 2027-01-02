@@ -43,6 +43,11 @@ struct BuildingListRequestTests {
         #expect(Building.visitMinutesRange == 5...480 && Building.priorityRange == 1...3 && BuildingListReader.maxBuildings == 100)
     }
 
+    /// A city written in two ways would split the buildings of one city.
+    @Test func theCityIsAskedForInOneWay() {
+        #expect(BuildingListRequest.text.contains("cityには都道府県を付けず、同じ街はいつも同じ書き方に"))
+    }
+
     /// What the request says may be left out can be left out, and nothing else.
     @Test func onlyNameAndCityAreRequired() {
         func reading(_ fields: String) -> BuildingListReading {

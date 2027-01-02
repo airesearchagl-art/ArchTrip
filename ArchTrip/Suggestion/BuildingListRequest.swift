@@ -32,6 +32,7 @@ nonisolated enum BuildingListRequest {
 
         - 例の建築は架空です。リストには入れず、決めた建築だけを入れてください。
         - name（建築の名前）とcity（街の名前）は必ず書いてください。
+        - cityには都道府県を付けず、同じ街はいつも同じ書き方にしてください。
         - architect（設計者）、completedYear（竣工年）、visitMinutes（見学の分数、\(range(Building.visitMinutesRange))）、\
         priority（優先度、\(range(Building.priorityRange))で大きいほど高い）、note（メモ）は、分からなければ項目ごと省いてください。
         - completedYear、visitMinutes、priorityは、引用符を付けずに整数で書いてください。
