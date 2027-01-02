@@ -36,10 +36,10 @@ struct LocalizationTests {
         }
     }
 
-    /// G6-UX-01: the gap row is labelled "Travel / Free Time"; the old key is gone.
+    /// G6-UX-01: the gap row is labelled "Travel / Free Time", never free time alone. "Free
+    /// time" on its own names the tab that suggests buildings (`japaneseFreeTimeStrings`).
     @Test func travelFreeTimeWording() throws {
         #expect(try japanese("Travel / Free Time") == "移動時間・空き時間")
-        #expect(try japanese("Free time") == "<missing>")
     }
 
     @Test func japaneseG5RepairStrings() throws {
