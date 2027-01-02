@@ -102,10 +102,28 @@ final class TripStore: TripDeleting {
         try buildings(uid: uid).document(building.id).setData(from: building, completion: serverAcknowledged)
     }
 
+    /// Writes whole new documents as one atomic batch: the server takes all of them or none.
+    /// The caller keeps the number below Firestore's 500 writes (`BuildingListReader.maxBuildings`).
+    func createBuildings(_ newBuildings: [Building], uid: String, serverAcknowledged: @escaping (Error?) -> Void) throws {
+        let batch = db.batch()
+        for building in newBuildings {
+            try batch.setData(from: building, forDocument: buildings(uid: uid).document(building.id))
+        }
+        batch.commit(completion: serverAcknowledged)
+    }
+
     /// Updates every field except `createdAt`; an optional field that was stored and is nil
     /// now is removed (see `DocumentUpdate`). `previous` is the stored Building being edited.
     func updateBuilding(_ building: Building, replacing previous: Building, uid: String, serverAcknowledged: @escaping (Error?) -> Void) throws {
         let fields = try DocumentUpdate.fields(for: building, replacing: previous)
+        buildings(uid: uid).document(building.id).updateData(fields, completion: serverAcknowledged)
+    }
+
+    /// Sets the Building's place with a two-field update, `applePlaceId` and `updatedAt`
+    /// only (see `PlaceLinkUpdate`). Nothing else of the Building is sent, so what another
+    /// screen or device wrote to it is left alone.
+    func linkPlace(_ identifier: String?, to building: Building, uid: String, now: Date = Date(), serverAcknowledged: @escaping (Error?) -> Void) throws {
+        let fields = try PlaceLinkUpdate.fields(identifier: identifier, building: building, now: now)
         buildings(uid: uid).document(building.id).updateData(fields, completion: serverAcknowledged)
     }
 

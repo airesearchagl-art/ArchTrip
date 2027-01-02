@@ -221,6 +221,16 @@
         }
       }
     },
+    "A building with this name is registered. Turn this on only if it's a different one." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じ名前の建築が登録されています。別の建築のときだけ、オンにしてください。"
+          }
+        }
+      }
+    },
     "Account" : {
       "localizations" : {
         "ja" : {
@@ -331,6 +341,16 @@
         }
       }
     },
+    "Adding %lld of %lld" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld件のうち%1$lld件を追加"
+          }
+        }
+      }
+    },
     "Address" : {
       "localizations" : {
         "ja" : {
@@ -377,6 +397,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "終日の予定は移動時間・空き時間の計算に含まれません。"
+          }
+        }
+      }
+    },
+    "Already registered. It won't be changed." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登録済みです。上書きしません。"
           }
         }
       }
@@ -471,6 +501,26 @@
         }
       }
     },
+    "Building %lld" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld件目"
+          }
+        }
+      }
+    },
+    "Building %lld in this list has the same name. Turn this on only if it's a different one." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このリストの%lld件目と同じ名前です。別の建築のときだけ、オンにしてください。"
+          }
+        }
+      }
+    },
     "Building details" : {
       "localizations" : {
         "ja" : {
@@ -487,6 +537,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "建築"
+          }
+        }
+      }
+    },
+    "Buildings added on another device may be missing here and would be added twice. Connect to the network and keep this screen open. You can add the list once it's connected." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別の端末で追加した建築が見えず、二重に追加するおそれがあります。この画面を開いたまま、通信できる状態にしてください。つながると追加できます。"
           }
         }
       }
@@ -517,6 +577,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "業務"
+          }
+        }
+      }
+    },
+    "Can't add yet: not connected to the server" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーとつながっていないため、まだ追加できません"
           }
         }
       }
@@ -611,6 +681,16 @@
         }
       }
     },
+    "Check the contents. After adding, pick each place from Apple Maps." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内容を確かめてください。追加した後、場所を1件ずつApple Mapsから選びます。"
+          }
+        }
+      }
+    },
     "Check your network connection and try again." : {
       "localizations" : {
         "ja" : {
@@ -691,12 +771,32 @@
         }
       }
     },
+    "Choose the buildings in a conversation with Claude, then send this request. Copy the list Claude answers with and paste it here. Copying the request replaces what is on the clipboard." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claudeとの会話で建築を決めてから、この文を送ってください。返ってきたリストをコピーして、ここに貼り付けます。頼み方をコピーすると、いまコピーしてあるものと入れ替わります。"
+          }
+        }
+      }
+    },
     "Chosen result" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "選んだ候補"
+          }
+        }
+      }
+    },
+    "City" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "街"
           }
         }
       }
@@ -807,6 +907,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "接続中…"
+          }
+        }
+      }
+    },
+    "Copied" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピーしました"
+          }
+        }
+      }
+    },
+    "Copy the request for Claude" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claudeへの頼み方をコピー"
           }
         }
       }
@@ -1679,6 +1799,16 @@
         }
       }
     },
+    "Missing: %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抜けている項目：%@"
+          }
+        }
+      }
+    },
     "Mode" : {
       "localizations" : {
         "ja" : {
@@ -1769,6 +1899,16 @@
         }
       }
     },
+    "No address" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "住所なし"
+          }
+        }
+      }
+    },
     "No addresses found." : {
       "localizations" : {
         "ja" : {
@@ -1805,6 +1945,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "この日の予定はありません"
+          }
+        }
+      }
+    },
+    "No list yet?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リストがまだないとき"
           }
         }
       }
@@ -1959,6 +2109,16 @@
         }
       }
     },
+    "Nothing was added. Ask Claude to fix the list, then paste it again." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "何も追加していません。Claudeにリストを直してもらい、もう一度貼り付けてください。"
+          }
+        }
+      }
+    },
     "Nothing was changed." : {
       "localizations" : {
         "ja" : {
@@ -2079,6 +2239,26 @@
         }
       }
     },
+    "Paste a list" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リストを貼り付ける"
+          }
+        }
+      }
+    },
+    "Paste the list Claude made. Nothing is saved until you add the buildings." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claudeが作ったリストを貼り付けてください。「追加」を押すまで、何も保存しません。"
+          }
+        }
+      }
+    },
     "Pick a candidate" : {
       "localizations" : {
         "ja" : {
@@ -2095,6 +2275,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "別の地点を選ぶ"
+          }
+        }
+      }
+    },
+    "Pick each place from the Apple Maps results. You can stop here and go on later from the + menu." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Mapsの候補から、1件ずつ場所を選びます。途中でやめても、＋のメニューから続けられます。"
+          }
+        }
+      }
+    },
+    "Pick places" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "場所を選ぶ"
           }
         }
       }
@@ -2169,6 +2369,16 @@
         }
       }
     },
+    "Places picked: %lld of %lld" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "場所を選んだ建築：%1$lld / %2$lld"
+          }
+        }
+      }
+    },
     "Points" : {
       "localizations" : {
         "ja" : {
@@ -2209,12 +2419,32 @@
         }
       }
     },
+    "Reading the list…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リストを読み取り中…"
+          }
+        }
+      }
+    },
     "Ready" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "準備完了"
+          }
+        }
+      }
+    },
+    "Registered: %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登録済み：%@"
           }
         }
       }
@@ -2789,6 +3019,26 @@
         }
       }
     },
+    "The list has %lld buildings. Up to %lld can be added at once." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リストに%1$lld件の建築があります。1回に追加できるのは%2$lld件までです。"
+          }
+        }
+      }
+    },
+    "The list has no buildings." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リストに建築がありません。"
+          }
+        }
+      }
+    },
     "The password is too weak. Use a longer, more complex password." : {
       "localizations" : {
         "ja" : {
@@ -2835,6 +3085,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "経路検索がタイムアウトしました。"
+          }
+        }
+      }
+    },
+    "The same building is earlier in this list." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じ建築が、このリストの前の方にあります。"
           }
         }
       }
@@ -2949,6 +3209,16 @@
         }
       }
     },
+    "The text is too long." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字が多すぎます。"
+          }
+        }
+      }
+    },
     "The trip is no longer on the server (verified)." : {
       "localizations" : {
         "ja" : {
@@ -2965,6 +3235,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "出張はサーバーに残っています（最終確認時点）。"
+          }
+        }
+      }
+    },
+    "There is no text to paste." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "貼り付ける文字がありません。"
           }
         }
       }
@@ -2999,12 +3279,32 @@
         }
       }
     },
+    "This building can't be read." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この建築を読み取れません。"
+          }
+        }
+      }
+    },
     "This building is no longer available" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "この建築は削除されています"
+          }
+        }
+      }
+    },
+    "This can't be read as a list. Copy only the list, without the text around it." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リストとして読み取れません。前後の文章を入れず、リストだけをコピーしてください。"
           }
         }
       }
@@ -3079,6 +3379,36 @@
         }
       }
     },
+    "This isn't a building list for ArchTrip." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ArchTrip用の建築のリストではありません。"
+          }
+        }
+      }
+    },
+    "This item can't be in the list: %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リストに入れられない項目です：%@"
+          }
+        }
+      }
+    },
+    "This list can't be added" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このリストは追加できません"
+          }
+        }
+      }
+    },
     "This place ID can't be saved by this version. Unlink the place or update the app." : {
       "localizations" : {
         "ja" : {
@@ -3139,6 +3469,16 @@
         }
       }
     },
+    "This version can't read list format %lld." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このバージョンでは、リストの形式%lldを読み取れません。"
+          }
+        }
+      }
+    },
     "Time" : {
       "localizations" : {
         "ja" : {
@@ -3175,6 +3515,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "到着側の予定"
+          }
+        }
+      }
+    },
+    "Too long, out of range or not allowed: %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長すぎる、範囲の外、または使えない値です：%@"
           }
         }
       }
@@ -3525,6 +3875,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "出張の削除は未確定です。"
+          }
+        }
+      }
+    },
+    "Wrong kind of value: %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "値の種類が違います：%@"
           }
         }
       }

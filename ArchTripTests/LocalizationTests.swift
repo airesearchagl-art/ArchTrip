@@ -285,6 +285,51 @@ struct LocalizationTests {
         #expect(try japanese("Pick another point for this search") == "<missing>")
     }
 
+    /// Free time step 2: pasting a building list and picking each place.
+    @Test func japaneseBuildingImportStrings() throws {
+        let expected = [
+            "Paste a list": "リストを貼り付ける",
+            "Pick places": "場所を選ぶ",
+            "Paste the list Claude made. Nothing is saved until you add the buildings.": "Claudeが作ったリストを貼り付けてください。「追加」を押すまで、何も保存しません。",
+            "Reading the list…": "リストを読み取り中…",
+            "This list can't be added": "このリストは追加できません",
+            "Nothing was added. Ask Claude to fix the list, then paste it again.": "何も追加していません。Claudeにリストを直してもらい、もう一度貼り付けてください。",
+            "Check the contents. After adding, pick each place from Apple Maps.": "内容を確かめてください。追加した後、場所を1件ずつApple Mapsから選びます。",
+            "Already registered. It won't be changed.": "登録済みです。上書きしません。",
+            "The same building is earlier in this list.": "同じ建築が、このリストの前の方にあります。",
+            "A building with this name is registered. Turn this on only if it's a different one.": "同じ名前の建築が登録されています。別の建築のときだけ、オンにしてください。",
+            "No address": "住所なし",
+            "Copied": "コピーしました",
+            "Copy the request for Claude": "Claudeへの頼み方をコピー",
+            "No list yet?": "リストがまだないとき",
+            "Choose the buildings in a conversation with Claude, then send this request. Copy the list Claude answers with and paste it here. Copying the request replaces what is on the clipboard.": "Claudeとの会話で建築を決めてから、この文を送ってください。返ってきたリストをコピーして、ここに貼り付けます。頼み方をコピーすると、いまコピーしてあるものと入れ替わります。",
+            "Can't add yet: not connected to the server": "サーバーとつながっていないため、まだ追加できません",
+            "Buildings added on another device may be missing here and would be added twice. Connect to the network and keep this screen open. You can add the list once it's connected.": "別の端末で追加した建築が見えず、二重に追加するおそれがあります。この画面を開いたまま、通信できる状態にしてください。つながると追加できます。",
+            "There is no text to paste.": "貼り付ける文字がありません。",
+            "The text is too long.": "文字が多すぎます。",
+            "This can't be read as a list. Copy only the list, without the text around it.": "リストとして読み取れません。前後の文章を入れず、リストだけをコピーしてください。",
+            "This isn't a building list for ArchTrip.": "ArchTrip用の建築のリストではありません。",
+            "The list has no buildings.": "リストに建築がありません。",
+            "This building can't be read.": "この建築を読み取れません。",
+            "City": "街",
+            "Pick each place from the Apple Maps results. You can stop here and go on later from the + menu.": "Apple Mapsの候補から、1件ずつ場所を選びます。途中でやめても、＋のメニューから続けられます。",
+        ]
+        for (key, value) in expected {
+            #expect(try japanese(key) == value, "\(key)")
+        }
+        #expect(String(format: try japanese("Adding %lld of %lld"), 8, 10) == "10件のうち8件を追加")
+        #expect(String(format: try japanese("Places picked: %lld of %lld"), 3, 8) == "場所を選んだ建築：3 / 8")
+        #expect(String(format: try japanese("The list has %lld buildings. Up to %lld can be added at once."), 120, 100) == "リストに120件の建築があります。1回に追加できるのは100件までです。")
+        #expect(String(format: try japanese("Building %lld"), 2) == "2件目")
+        #expect(String(format: try japanese("Building %lld in this list has the same name. Turn this on only if it's a different one."), 2) == "このリストの2件目と同じ名前です。別の建築のときだけ、オンにしてください。")
+        #expect(String(format: try japanese("This version can't read list format %lld."), 2) == "このバージョンでは、リストの形式2を読み取れません。")
+        #expect(String(format: try japanese("Registered: %@"), "架空市") == "登録済み：架空市")
+        #expect(String(format: try japanese("Missing: %@"), "街") == "抜けている項目：街")
+        #expect(String(format: try japanese("Wrong kind of value: %@"), "竣工年") == "値の種類が違います：竣工年")
+        #expect(String(format: try japanese("Too long, out of range or not allowed: %@"), "メモ") == "長すぎる、範囲の外、または使えない値です：メモ")
+        #expect(String(format: try japanese("This item can't be in the list: %@"), "latitude") == "リストに入れられない項目です：latitude")
+    }
+
     @Test func japaneseFormatStringsKeepSpecifiers() throws {
         #expect(String(format: try japanese("%lld hr %lld min"), 2, 30) == "2時間30分")
         #expect(String(format: try japanese("%lld min"), 45) == "45分")

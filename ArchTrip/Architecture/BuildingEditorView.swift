@@ -245,80 +245,7 @@ struct BuildingEditorView: View {
             .multilineTextAlignment(.leading)
         }
         if applePlaceId == nil, search.isActive {
-            resultSection(.pointOfInterest, title: "Places", empty: "No places found.", failed: "Couldn't search places.")
-            resultSection(.address, title: "Addresses", empty: "No addresses found.", failed: "Couldn't search addresses.")
-        }
-    }
-
-    /// One kind's results, with its own progress, empty and failure states, so one search
-    /// failing never hides the other's results.
-    private func resultSection(
-        _ kind: PlaceSearchKind, title: LocalizedStringKey, empty: LocalizedStringKey, failed: LocalizedStringKey
-    ) -> some View {
-        Section {
-            switch search.state(of: kind) {
-            case .idle:
-                EmptyView()
-            case .searching:
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text("Searching…")
-                }
-                .foregroundStyle(.secondary)
-            case .empty:
-                Text(empty)
-                    .foregroundStyle(.secondary)
-            case .failed:
-                Label(failed, systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.orange)
-            case .results(let results):
-                ForEach(results) { result in
-                    resultRow(result)
-                }
-            }
-        } header: {
-            Text(title)
-        }
-    }
-
-    /// A result with a usable ID opens the confirmation; one without stays visible, greyed
-    /// out, with the reason. The reason comes from the ID, never from the search kind.
-    @ViewBuilder
-    private func resultRow(_ result: PlaceResult) -> some View {
-        let title = result.name.isEmpty ? result.address : result.name
-        let subtitle = result.address == title ? "" : result.address
-        if let issue = result.linkIssue {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: title).foregroundStyle(.secondary)
-                if !subtitle.isEmpty {
-                    Text(verbatim: subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Label(
-                    issue == .noIdentifier ? "This result can't be linked to a place." : "This place's ID can't be saved.",
-                    systemImage: "nosign"
-                )
-                .font(.caption)
-                .foregroundStyle(.orange)
-            }
-            .multilineTextAlignment(.leading)
-            .accessibilityElement(children: .combine)
-            .accessibilityHint(Text("Can't be linked"))
-        } else {
-            Button {
-                pendingCandidate = result
-            } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: title).foregroundStyle(.primary)
-                    if !subtitle.isEmpty {
-                        Text(verbatim: subtitle)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .multilineTextAlignment(.leading)
-            }
+            PlaceSearchSections(search: search) { pendingCandidate = $0 }
         }
     }
 
@@ -351,7 +278,7 @@ struct BuildingEditorView: View {
 
 /// The tapped search result on an Apple map, with its name and address (shown, not
 /// saved), a duplicate warning, and the one action that keeps its ID. Back keeps nothing.
-private struct PlaceCandidateView: View {
+struct PlaceCandidateView: View {
     let candidate: PlaceResult
     let duplicates: [Building]
     let onLink: () -> Void

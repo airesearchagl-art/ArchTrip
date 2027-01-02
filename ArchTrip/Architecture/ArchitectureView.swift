@@ -7,14 +7,22 @@ struct ArchitectureView: View {
         case map
     }
 
+    private enum Adding: Identifiable {
+        case building
+        case list
+        case places
+
+        var id: Self { self }
+    }
+
     @Environment(AppSession.self) private var session
     @State private var mode: Mode = .list
-    @State private var showingNewBuilding = false
+    @State private var adding: Adding?
 
     var body: some View {
         Group {
             switch mode {
-            case .list: BuildingListContent(onAdd: { showingNewBuilding = true })
+            case .list: BuildingListContent(onAdd: { adding = .building })
             case .map: BuildingMapContent()
             }
         }
@@ -30,15 +38,22 @@ struct ArchitectureView: View {
                 .fixedSize()
             }
             ToolbarItem(placement: .primaryAction) {
-                Button {
-                    showingNewBuilding = true
+                Menu {
+                    Button("Add Building", systemImage: "building.columns") { adding = .building }
+                    Button("Paste a list", systemImage: "doc.on.clipboard") { adding = .list }
+                    Button("Pick places", systemImage: "mappin.and.ellipse") { adding = .places }
+                        .disabled(PlacePicking.pending(in: session.buildings).isEmpty)
                 } label: {
-                    Label("Add Building", systemImage: "plus")
+                    Label("Add", systemImage: "plus")
                 }
             }
         }
-        .sheet(isPresented: $showingNewBuilding) {
-            BuildingEditorView(building: nil)
+        .sheet(item: $adding) { adding in
+            switch adding {
+            case .building: BuildingEditorView(building: nil)
+            case .list: BuildingImportView()
+            case .places: PlacePickingView(buildingIDs: PlacePicking.pending(in: session.buildings).map(\.id))
+            }
         }
     }
 }

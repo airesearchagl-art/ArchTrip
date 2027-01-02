@@ -35,6 +35,8 @@ final class AppSession {
     private(set) var buildingFailures: [DecodeFailure] = []
     private(set) var hasLoadedBuildings = false
     private(set) var buildingsLoadFailed = false
+    /// The buildings come from this device alone: what other devices added may be missing.
+    private(set) var buildingsFromCache = false
     private(set) var isNetworkEnabled = true
     private(set) var saveFailure: SaveFailure?
     /// Developer diagnostics log (English, not user-facing).
@@ -198,11 +200,26 @@ final class AppSession {
         write("create building \(building.id.prefix(8))") { try store.createBuilding(building, uid: uid, serverAcknowledged: $0) }
     }
 
+    /// The Buildings of one pasted list, all or none. False when nothing was written.
+    func createBuildings(_ buildings: [Building]) -> Bool {
+        guard let uid, let store else { return false }
+        return write("create \(buildings.count) buildings") { try store.createBuildings(buildings, uid: uid, serverAcknowledged: $0) }
+    }
+
     /// `previous` is the stored Building the editor loaded; see `TripStore.updateBuilding`.
     func updateBuilding(_ building: Building, replacing previous: Building) {
         guard let uid, let store else { return }
         write("update building \(building.id.prefix(8))") {
             try store.updateBuilding(building, replacing: previous, uid: uid, serverAcknowledged: $0)
+        }
+    }
+
+    /// Links a Building to the place the user picked by its own two-field update
+    /// (`applePlaceId` and `updatedAt`; see `PlaceLinkUpdate`).
+    func linkPlace(_ identifier: String?, to building: Building) {
+        guard let uid, let store else { return }
+        write("link place of building \(building.id.prefix(8))") {
+            try store.linkPlace(identifier, to: building, uid: uid, serverAcknowledged: $0)
         }
     }
 
@@ -292,6 +309,7 @@ final class AppSession {
         buildings = []
         buildingFailures = []
         hasLoadedBuildings = false
+        buildingsFromCache = false
         places.clear()
     }
 
@@ -300,6 +318,7 @@ final class AppSession {
         case .success(let snapshot):
             buildings = snapshot.items
             buildingFailures = snapshot.failures
+            buildingsFromCache = snapshot.isFromCache
             buildingsLoadFailed = false
             hasLoadedBuildings = true
             // Document references: which places the stored Buildings still refer to.
