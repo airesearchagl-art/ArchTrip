@@ -16,6 +16,14 @@ nonisolated struct BuildingImportPlan: Equatable, Sendable {
         /// way to write the same one (架空 and 架空市). Not added unless the user says so.
         /// `position` is the first such building, counted from 1.
         case sameNameInList(position: Int)
+
+        /// Whether the user may add the building at all.
+        var isAddable: Bool {
+            switch self {
+            case .new, .sameNameElsewhere, .sameNameInList: true
+            case .registered, .repeatedInList: false
+            }
+        }
     }
 
     struct Row: Equatable, Sendable {

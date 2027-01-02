@@ -102,6 +102,16 @@ final class TripStore: TripDeleting {
         try buildings(uid: uid).document(building.id).setData(from: building, completion: serverAcknowledged)
     }
 
+    /// Writes whole new documents as one atomic batch: the server takes all of them or none.
+    /// The caller keeps the number below Firestore's 500 writes (`BuildingListReader.maxBuildings`).
+    func createBuildings(_ newBuildings: [Building], uid: String, serverAcknowledged: @escaping (Error?) -> Void) throws {
+        let batch = db.batch()
+        for building in newBuildings {
+            try batch.setData(from: building, forDocument: buildings(uid: uid).document(building.id))
+        }
+        batch.commit(completion: serverAcknowledged)
+    }
+
     /// Updates every field except `createdAt`; an optional field that was stored and is nil
     /// now is removed (see `DocumentUpdate`). `previous` is the stored Building being edited.
     func updateBuilding(_ building: Building, replacing previous: Building, uid: String, serverAcknowledged: @escaping (Error?) -> Void) throws {

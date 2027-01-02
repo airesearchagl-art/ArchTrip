@@ -198,6 +198,12 @@ final class AppSession {
         write("create building \(building.id.prefix(8))") { try store.createBuilding(building, uid: uid, serverAcknowledged: $0) }
     }
 
+    /// The Buildings of one pasted list, all or none. False when nothing was written.
+    func createBuildings(_ buildings: [Building]) -> Bool {
+        guard let uid, let store else { return false }
+        return write("create \(buildings.count) buildings") { try store.createBuildings(buildings, uid: uid, serverAcknowledged: $0) }
+    }
+
     /// `previous` is the stored Building the editor loaded; see `TripStore.updateBuilding`.
     func updateBuilding(_ building: Building, replacing previous: Building) {
         guard let uid, let store else { return }
