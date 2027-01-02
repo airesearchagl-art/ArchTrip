@@ -136,10 +136,11 @@ extension PlaceResult {
 struct MapPreview: View {
     let title: String
     let coordinate: CLLocationCoordinate2D
+    var systemImage = "building.columns.fill"
 
     var body: some View {
         Map(initialPosition: .region(MKCoordinateRegion(center: coordinate, latitudinalMeters: 600, longitudinalMeters: 600))) {
-            Marker(title, systemImage: "building.columns.fill", coordinate: coordinate)
+            Marker(title, systemImage: systemImage, coordinate: coordinate)
         }
         .allowsHitTesting(false)
         // A new coordinate (the place arriving after the view appeared) re-centres the preview.

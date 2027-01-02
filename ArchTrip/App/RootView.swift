@@ -40,6 +40,12 @@ struct RootView: View {
                                 }
                         }
                     }
+                    Tab("Free time", systemImage: "clock") {
+                        NavigationStack {
+                            FreeTimeView()
+                                .toolbar { settingsButton }
+                        }
+                    }
                 }
             } else {
                 NavigationStack {

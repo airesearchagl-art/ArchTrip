@@ -201,6 +201,46 @@
         }
       }
     },
+    "%lld min left" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "残り%lld分"
+          }
+        }
+      }
+    },
+    "%lld min short" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld分足りません"
+          }
+        }
+      }
+    },
+    "%lld min there, %lld min visit, %lld min back" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行き%1$lld分、見学%2$lld分、戻り%3$lld分"
+          }
+        }
+      }
+    },
+    "%lld min there, %lld min visit, %lld min to the next place" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行き%1$lld分、見学%2$lld分、次の場所まで%3$lld分"
+          }
+        }
+      }
+    },
     "%lld of them can't be read and will be deleted too." : {
       "localizations" : {
         "ja" : {
@@ -301,6 +341,16 @@
         }
       }
     },
+    "Add buildings you want to visit in the Architecture tab." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「建築」のタブで、見学したい建築を追加してください。"
+          }
+        }
+      }
+    },
     "Add Event" : {
       "localizations" : {
         "ja" : {
@@ -367,6 +417,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "住所候補"
+          }
+        }
+      }
+    },
+    "After the visit" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "見学の後"
           }
         }
       }
@@ -491,6 +551,16 @@
         }
       }
     },
+    "Back to the starting point" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出発地に戻る"
+          }
+        }
+      }
+    },
     "Building" : {
       "localizations" : {
         "ja" : {
@@ -561,12 +631,32 @@
         }
       }
     },
+    "Buildings not loaded yet" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建築をまだ読み込めていません"
+          }
+        }
+      }
+    },
     "Buildings retained" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "建築の保持"
+          }
+        }
+      }
+    },
+    "Buildings that fit, if you leave at %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@に出発して行ける建築"
           }
         }
       }
@@ -651,6 +741,16 @@
         }
       }
     },
+    "Change the starting point" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出発地を変える"
+          }
+        }
+      }
+    },
     "Check again" : {
       "localizations" : {
         "ja" : {
@@ -727,6 +827,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "チェックイン時刻"
+          }
+        }
+      }
+    },
+    "Checking travel times, nearest first: %lld done" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "近い順に移動時間を確認中：%lld件済み"
           }
         }
       }
@@ -1289,6 +1399,16 @@
         }
       }
     },
+    "Doesn't fit" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間に収まらない建築"
+          }
+        }
+      }
+    },
     "Done" : {
       "localizations" : {
         "ja" : {
@@ -1559,6 +1679,16 @@
         }
       }
     },
+    "Farther away, not checked: %lld" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これより遠く、調べていない：%lld件"
+          }
+        }
+      }
+    },
     "Fetched at %@" : {
       "localizations" : {
         "ja" : {
@@ -1575,6 +1705,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "場所を取得中…"
+          }
+        }
+      }
+    },
+    "Find buildings" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行ける建築を探す"
           }
         }
       }
@@ -1609,6 +1749,16 @@
         }
       }
     },
+    "Free time" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空き時間"
+          }
+        }
+      }
+    },
     "From" : {
       "localizations" : {
         "ja" : {
@@ -1635,6 +1785,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "出発側の予定"
+          }
+        }
+      }
+    },
+    "Go on to another place instead" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別の場所へ向かうことにする"
           }
         }
       }
@@ -1745,6 +1905,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "リスト"
+          }
+        }
+      }
+    },
+    "Locating the buildings…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建築の場所を確認中…"
           }
         }
       }
@@ -1919,6 +2089,26 @@
         }
       }
     },
+    "No building is known to fit into this time." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この時間に収まると分かった建築はありません。"
+          }
+        }
+      }
+    },
+    "No buildings to visit" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "見に行く建築がありません"
+          }
+        }
+      }
+    },
     "No buildings yet" : {
       "localizations" : {
         "ja" : {
@@ -2055,6 +2245,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中"
+          }
+        }
+      }
+    },
+    "Not checked" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移動時間を調べていない建築"
+          }
+        }
+      }
+    },
+    "Not connected to the server, and no building to visit is stored on this device." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーとつながっていません。この端末に残っている控えには、見に行く建築がありません。"
           }
         }
       }
@@ -2199,6 +2409,26 @@
         }
       }
     },
+    "Opening hours aren't included. Check them before you go." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開館時間は計算に入っていません。行く前に確かめてください。"
+          }
+        }
+      }
+    },
+    "Opens directions in Apple Maps" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Mapsで経路を開きます"
+          }
+        }
+      }
+    },
     "Other" : {
       "localizations" : {
         "ja" : {
@@ -2269,6 +2499,16 @@
         }
       }
     },
+    "Pick a point" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地点を選ぶ"
+          }
+        }
+      }
+    },
     "Pick another point" : {
       "localizations" : {
         "ja" : {
@@ -2309,6 +2549,16 @@
         }
       }
     },
+    "Pick the starting point" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出発地を選ぶ"
+          }
+        }
+      }
+    },
     "Pickup day" : {
       "localizations" : {
         "ja" : {
@@ -2339,12 +2589,32 @@
         }
       }
     },
+    "Place couldn't be fetched: %lld" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "場所を取得できない：%lld件"
+          }
+        }
+      }
+    },
     "Place not available offline" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "オフラインのため場所を取得できません"
+          }
+        }
+      }
+    },
+    "Place not picked yet: %lld" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "場所が未選択：%lld件"
           }
         }
       }
@@ -2559,6 +2829,16 @@
         }
       }
     },
+    "Return to the starting point instead" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出発地に戻ることにする"
+          }
+        }
+      }
+    },
     "Route search needs a network connection." : {
       "localizations" : {
         "ja" : {
@@ -2655,6 +2935,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "場所名や住所で検索"
+          }
+        }
+      }
+    },
+    "Search for the station or hotel you start from. It isn't saved." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出発する駅やホテルを検索してください。保存はしません。"
           }
         }
       }
@@ -2929,6 +3219,16 @@
         }
       }
     },
+    "Starting point" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出発地"
+          }
+        }
+      }
+    },
     "Stay" : {
       "localizations" : {
         "ja" : {
@@ -2965,6 +3265,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "同期中…"
+          }
+        }
+      }
+    },
+    "Tap a building for directions in Apple Maps. The time left includes %lld minutes to spare." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建築を押すと、Apple Mapsの経路が開きます。残り時間には、余裕の%lld分を含みます。"
+          }
+        }
+      }
+    },
+    "That time has already passed today." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日のその時刻は、もう過ぎています。"
           }
         }
       }
@@ -3139,6 +3459,16 @@
         }
       }
     },
+    "The search goes from near to far and ends once %lld buildings fit, %lld were checked, or Apple Maps stops answering." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "近い順に調べ、%1$lld件が収まるか、%2$lld件を調べるか、Apple Mapsが応答しなくなると止まります。"
+          }
+        }
+      }
+    },
     "The search text is auto-filled and isn't saved. Type the search text yourself to save it." : {
       "localizations" : {
         "ja" : {
@@ -3209,6 +3539,16 @@
         }
       }
     },
+    "The starting point and the buildings are sent to Apple Maps to get the travel times." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移動時間を調べるため、出発地と建築の場所をApple Mapsに送ります。"
+          }
+        }
+      }
+    },
     "The stored address and coordinates aren't used while a place is linked. Unlinking shows them again." : {
       "localizations" : {
         "ja" : {
@@ -3245,6 +3585,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "出張はサーバーに残っています（最終確認時点）。"
+          }
+        }
+      }
+    },
+    "The visit alone takes too long: %lld" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "見学だけで時間を超える：%lld件"
           }
         }
       }
@@ -3499,6 +3849,16 @@
         }
       }
     },
+    "Time and mode" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間と移動手段"
+          }
+        }
+      }
+    },
     "Title" : {
       "localizations" : {
         "ja" : {
@@ -3525,6 +3885,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "到着側の予定"
+          }
+        }
+      }
+    },
+    "Too far for this time: %lld" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この時間では遠すぎる：%lld件"
           }
         }
       }
@@ -3605,6 +3975,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "予定間の移動"
+          }
+        }
+      }
+    },
+    "Travel time unknown" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移動時間が分からない建築"
           }
         }
       }
@@ -3735,6 +4115,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "解除すると保存済みの住所・座標の表示に戻ります。"
+          }
+        }
+      }
+    },
+    "Until…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時刻まで"
+          }
+        }
+      }
+    },
+    "Until what time today" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日の何時まで"
           }
         }
       }

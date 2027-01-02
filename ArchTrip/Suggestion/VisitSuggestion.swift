@@ -1,6 +1,6 @@
 import Foundation
 
-/// A point on the map, held only while the free time screen is open. Never stored.
+/// A point on the map, held in memory for the free time screen. Never stored.
 nonisolated struct MapPoint: Hashable, Sendable {
     let latitude: Double
     let longitude: Double
@@ -24,13 +24,8 @@ nonisolated struct MapPoint: Hashable, Sendable {
 /// address is missing or written another way is treated like any other. Every unvisited
 /// building ends up in exactly one of the lists, so that none goes missing silently.
 nonisolated struct VisitCandidates: Equatable, Sendable {
-    /// Apple Maps is asked for the way there and back of this many buildings at most.
-    static let limit = 5
-
-    /// Nearest first.
-    let nearest: [Building]
-    /// Near enough, but behind the nearest `limit`: nothing is known about them.
-    let beyondLimit: [Building]
+    /// The ones to ask about, nearest first. How many are asked about is up to the search.
+    let reachable: [Building]
     /// The straight line there and back is already too long for the free time.
     let tooFar: [Building]
     /// The visit alone does not fit the free time, however near the building is.
@@ -71,9 +66,9 @@ nonisolated struct VisitCandidates: Equatable, Sendable {
                 placeUnknown.append(building)
             }
         }
-        near.sort { ($0.distance, $0.building.id) < ($1.distance, $1.building.id) }
-        nearest = near.prefix(Self.limit).map(\.building)
-        beyondLimit = near.dropFirst(Self.limit).map(\.building)
+        reachable = near
+            .sorted { ($0.distance, $0.building.id) < ($1.distance, $1.building.id) }
+            .map(\.building)
         self.tooFar = tooFar
         self.visitTooLong = visitTooLong
         self.withoutPlace = withoutPlace
@@ -107,8 +102,6 @@ nonisolated struct VisitSuggestion: Equatable, Sendable {
     let backMinutes: Int
     /// What is left of the free time. Includes the margin, so it is never below it.
     let remainingMinutes: Int
-
-    var travelMinutes: Int { outboundMinutes + backMinutes }
 }
 
 /// Which candidates fit into the free time. Opening hours are not known here: the screen
@@ -123,7 +116,7 @@ nonisolated struct VisitSuggestions: Equatable, Sendable {
         let missingMinutes: Int
     }
 
-    /// Highest priority first, then the shortest travel.
+    /// Nearest to the start first, by travel time. The priority is shown, not sorted by.
     let fitting: [VisitSuggestion]
     let notFitting: [Misfit]
     /// Apple Maps gave no usable time, so nothing is claimed about them.
@@ -149,9 +142,8 @@ nonisolated struct VisitSuggestions: Equatable, Sendable {
                 notFitting.append(Misfit(building: building, missingMinutes: Self.marginMinutes - remaining))
             }
         }
-        self.fitting = fitting.sorted { lhs, rhs in
-            if lhs.building.priority != rhs.building.priority { return lhs.building.priority > rhs.building.priority }
-            return (lhs.travelMinutes, lhs.building.id) < (rhs.travelMinutes, rhs.building.id)
+        self.fitting = fitting.sorted {
+            ($0.outboundMinutes, $0.backMinutes, $0.building.id) < ($1.outboundMinutes, $1.backMinutes, $1.building.id)
         }
         self.notFitting = notFitting
         self.travelUnknown = travelUnknown

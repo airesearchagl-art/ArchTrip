@@ -195,6 +195,22 @@ final class PlaceDirectory {
         }
     }
 
+    /// Fetches `identifiers` once each and returns those that resolved, when none is loading
+    /// any more or at `timeout`. Shown failures are tried again first. Interest lasts only
+    /// for the call: cancelling the calling task stops the fetches nobody else wants.
+    func fetchAll(_ identifiers: Set<String>, timeout: Duration = .seconds(30)) async -> [String: ResolvedPlace] {
+        let tokens = identifiers.map(retain)
+        defer { for token in tokens { release(token) } }
+        for identifier in identifiers {
+            if case .failed = state(for: identifier) { retry(identifier) }
+        }
+        let deadline = ContinuousClock.now + timeout
+        while identifiers.contains(where: { state(for: $0) == .loading }), ContinuousClock.now < deadline {
+            do { try await Task.sleep(for: .milliseconds(50)) } catch { break }
+        }
+        return identifiers.reduce(into: [:]) { $0[$1] = place(for: $1) }
+    }
+
     func retain(_ identifier: String) -> HoldToken {
         let token = HoldToken(value: nextToken(), identifier: identifier)
         var entry = entries[identifier] ?? Entry(lastAccess: now())

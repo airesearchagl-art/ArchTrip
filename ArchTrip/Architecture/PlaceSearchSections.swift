@@ -1,9 +1,12 @@
+import MapKit
 import SwiftUI
 
 /// The results of both Apple Maps searches, listed apart. Used wherever a Building's place
 /// is picked; what happens with a tapped result is up to the caller.
 struct PlaceSearchSections: View {
     let search: PlaceSearch
+    /// Whether a result without a usable Place ID is shown but can't be picked.
+    var needsIdentifier = true
     let onPick: (PlaceResult) -> Void
 
     var body: some View {
@@ -48,7 +51,7 @@ struct PlaceSearchSections: View {
     private func resultRow(_ result: PlaceResult) -> some View {
         let title = result.name.isEmpty ? result.address : result.name
         let subtitle = result.address == title ? "" : result.address
-        if let issue = result.linkIssue {
+        if needsIdentifier, let issue = result.linkIssue {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: title).foregroundStyle(.secondary)
                 if !subtitle.isEmpty {
@@ -79,6 +82,36 @@ struct PlaceSearchSections: View {
                     }
                 }
                 .multilineTextAlignment(.leading)
+            }
+        }
+    }
+}
+
+/// Where the results of both searches are. Apple's addresses in `PlaceSearchSections` are
+/// shown together with this map.
+struct PlaceResultsMap: View {
+    let search: PlaceSearch
+
+    private var results: [PlaceResult] {
+        PlaceSearchKind.allCases.flatMap { kind -> [PlaceResult] in
+            if case .results(let results) = search.state(of: kind) { return results }
+            return []
+        }
+    }
+
+    var body: some View {
+        if !results.isEmpty {
+            Section {
+                Map {
+                    ForEach(results) { result in
+                        Marker(result.name, systemImage: "building.columns.fill", coordinate: result.coordinate)
+                    }
+                }
+                .allowsHitTesting(false)
+                .frame(height: 200)
+                .listRowInsets(EdgeInsets())
+                // New results frame the map again.
+                .id(results.map(\.id))
             }
         }
     }

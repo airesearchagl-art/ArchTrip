@@ -94,13 +94,6 @@ private struct PlacePickView: View {
         _query = State(initialValue: PlacePicking.query(for: building))
     }
 
-    private var results: [PlaceResult] {
-        PlaceSearchKind.allCases.flatMap { kind -> [PlaceResult] in
-            if case .results(let results) = search.state(of: kind) { return results }
-            return []
-        }
-    }
-
     var body: some View {
         List {
             Section {
@@ -119,21 +112,7 @@ private struct PlacePickView: View {
             } footer: {
                 Text("Search Apple Maps and link a place. Only its ID is saved.")
             }
-            // Apple's addresses below are shown together with their map.
-            if !results.isEmpty {
-                Section {
-                    Map {
-                        ForEach(results) { result in
-                            Marker(result.name, systemImage: "building.columns.fill", coordinate: result.coordinate)
-                        }
-                    }
-                    .allowsHitTesting(false)
-                    .frame(height: 200)
-                    .listRowInsets(EdgeInsets())
-                    // New results frame the map again.
-                    .id(results.map(\.id))
-                }
-            }
+            PlaceResultsMap(search: search)
             if search.isActive {
                 PlaceSearchSections(search: search) { candidate = $0 }
             }

@@ -47,17 +47,15 @@ struct VisitSuggestionTests {
         )
     }
 
-    @Test func theNearestFiveAreAskedAbout() {
+    @Test func theNearestComesFirst() {
         let buildings = [6, 2, 5, 1, 7, 3, 4].map { building("b\($0)", priority: $0 > 5 ? 3 : 1) }
         let places = Dictionary(uniqueKeysWithValues: (1...7).map { ("b\($0)", east(Double($0))) })
-        let result = candidates(buildings, places: places)
-        #expect(result.nearest.map(\.id) == ["b1", "b2", "b3", "b4", "b5"])
-        #expect(result.beyondLimit.map(\.id) == ["b6", "b7"])
+        #expect(candidates(buildings, places: places).reachable.map(\.id) == (1...7).map { "b\($0)" })
     }
 
     @Test func equalDistancesAreOrderedByID() {
         let result = candidates([building("b2"), building("b1")], places: ["b1": east(1), "b2": east(-1)])
-        #expect(result.nearest.map(\.id) == ["b1", "b2"])
+        #expect(result.reachable.map(\.id) == ["b1", "b2"])
     }
 
     /// Nearness is a distance: what the address says, or that there is none, changes nothing.
@@ -67,7 +65,7 @@ struct VisitSuggestionTests {
             building("prefecture", address: "架空県架空市"), building("here", address: "架空市"),
         ]
         let places = ["empty": east(1), "other": east(2), "prefecture": east(3), "here": east(4)]
-        #expect(candidates(buildings, places: places).nearest.map(\.id) == ["empty", "other", "prefecture", "here"])
+        #expect(candidates(buildings, places: places).reachable.map(\.id) == ["empty", "other", "prefecture", "here"])
     }
 
     @Test func aBuildingWithoutAPlaceIsReported() {
@@ -76,14 +74,14 @@ struct VisitSuggestionTests {
         unlinked.latitude = 0
         unlinked.longitude = 0
         let result = candidates([unlinked, building("b2", address: "", linked: false)], places: ["b1": start])
-        #expect(result.nearest.isEmpty)
+        #expect(result.reachable.isEmpty)
         #expect(result.withoutPlace.map(\.id) == ["b1", "b2"])
         #expect(result.placeUnknown.isEmpty)
     }
 
     @Test func aPlaceThatWasNotFetchedIsReportedApart() {
         let result = candidates([building("b1"), building("b2")], places: ["b2": east(1)])
-        #expect(result.nearest.map(\.id) == ["b2"])
+        #expect(result.reachable.map(\.id) == ["b2"])
         #expect(result.placeUnknown.map(\.id) == ["b1"])
         #expect(result.withoutPlace.isEmpty)
     }
@@ -100,18 +98,18 @@ struct VisitSuggestionTests {
         places["seen"] = start
         let result = candidates(buildings, places: places)
         let lists = [
-            result.nearest, result.beyondLimit, result.tooFar, result.visitTooLong, result.withoutPlace, result.placeUnknown,
+            result.reachable, result.tooFar, result.visitTooLong, result.withoutPlace, result.placeUnknown,
         ]
-        #expect(lists.map(\.count) == [5, 1, 1, 1, 1, 1])
+        #expect(lists.map(\.count) == [6, 1, 1, 1, 1])
         #expect(Set(lists.joined().map(\.id)) == Set(buildings.map(\.id)).subtracting(["seen"]))
     }
 
-    /// Near buildings that could never fit must not use up the five requests.
+    /// Near buildings that could never fit must not use up the requests.
     @Test func visitsLongerThanTheFreeTimeDoNotTakeAPlace() {
         let long = (1...5).map { building("long\($0)", minutes: 51) }
         let places = Dictionary(uniqueKeysWithValues: long.map { ($0.id, east(1)) } + [("fits", start)])
         let result = candidates(long + [building("fits", minutes: 50)], places: places, freeMinutes: 60)
-        #expect(result.nearest.map(\.id) == ["fits"])
+        #expect(result.reachable.map(\.id) == ["fits"])
         #expect(result.visitTooLong.count == 5)
     }
 
@@ -124,15 +122,15 @@ struct VisitSuggestionTests {
             "outside": MapPoint(latitude: 0, longitude: outside * kilometre),
         ]
         let result = candidates([building("outside"), building("within")], places: places, mode: mode)
-        #expect(result.nearest.map(\.id) == ["within"])
+        #expect(result.reachable.map(\.id) == ["within"])
         #expect(result.tooFar.map(\.id) == ["outside"])
     }
 
     @Test func anotherDestinationCountsTowardTheDistance() {
         let places = ["behind": east(-1), "onTheWay": east(5)]
         let buildings = [building("behind"), building("onTheWay")]
-        #expect(candidates(buildings, places: places).nearest.map(\.id) == ["behind", "onTheWay"])
-        #expect(candidates(buildings, places: places, destination: east(10)).nearest.map(\.id) == ["onTheWay", "behind"])
+        #expect(candidates(buildings, places: places).reachable.map(\.id) == ["behind", "onTheWay"])
+        #expect(candidates(buildings, places: places, destination: east(10)).reachable.map(\.id) == ["onTheWay", "behind"])
         // The way on to a distant destination counts, even from a building at the start.
         #expect(candidates([building("here")], places: ["here": start], destination: east(1000), mode: .walk).tooFar.map(\.id) == ["here"])
     }
@@ -164,15 +162,15 @@ struct VisitSuggestionTests {
         )
         #expect(result.fitting.first?.outboundMinutes == 6)
         #expect(result.fitting.first?.backMinutes == 5)
-        #expect(result.fitting.first?.travelMinutes == 11)
         #expect(result.fitting.first?.remainingMinutes == 69)
     }
 
-    @Test func priorityComesFirstThenTheShortestTravel() {
-        let candidates = [building("near", priority: 1), building("b", priority: 3), building("a", priority: 3), building("quick", priority: 3)]
-        let travel = ["near": times(1, 1), "b": times(8, 12), "a": times(10, 10), "quick": times(9, 2)]
+    /// Nearest first, by the way there; the priority does not change the order.
+    @Test func theShortestWayThereComesFirst() {
+        let candidates = [building("far", priority: 3), building("b", priority: 1), building("a", priority: 1), building("quickBack", priority: 1)]
+        let travel = ["far": times(9, 1), "b": times(8, 12), "a": times(8, 12), "quickBack": times(8, 11)]
         let result = VisitSuggestions(candidates: candidates, travelTimes: travel, freeMinutes: 120)
-        #expect(result.fitting.map(\.building.id) == ["quick", "a", "b", "near"])
+        #expect(result.fitting.map(\.building.id) == ["quickBack", "a", "b", "far"])
     }
 
     @Test func unusableTravelTimesAreUnknownNotUnfit() {
@@ -192,7 +190,7 @@ struct VisitSuggestionTests {
     @Test(arguments: [0, -30])
     func withoutFreeTimeNothingFits(_ freeMinutes: Int) {
         let result = candidates([building("b1", minutes: 5)], places: ["b1": start], freeMinutes: freeMinutes)
-        #expect(result.nearest.isEmpty)
+        #expect(result.reachable.isEmpty)
         #expect(result.visitTooLong.count == 1)
         let asked = VisitSuggestions(candidates: [building("b1", minutes: 5)], travelTimes: ["b1": times(0, 0)], freeMinutes: freeMinutes)
         #expect(asked.fitting.isEmpty)

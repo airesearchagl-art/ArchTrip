@@ -125,6 +125,53 @@ struct PlaceDirectoryTests {
         directory.release(again)
     }
 
+    // MARK: Fetching a set once
+
+    /// One failure does not keep the caller waiting for its automatic retry.
+    @Test func fetchAllReturnsWhatResolved() async {
+        let fetcher = FakeFetcher()
+        for id in ["A", "B", "C"] { fetcher.script(id, .place(Self.place(id))) }
+        fetcher.script("D", .failure(.server), .place(Self.place("D")))
+        let directory = PlaceDirectory(fetcher: fetcher)
+        directory.updateDocumentReferences(["A", "B", "C", "D"])
+        let places = await directory.fetchAll(["A", "B", "C", "D"])
+        #expect(places == ["A": Self.place("A"), "B": Self.place("B"), "C": Self.place("C")])
+        #expect(fetcher.fetchCount == 4)
+        #expect(["A", "B", "C", "D"].allSatisfy { directory.interest(in: $0) == 0 })
+        #expect(await directory.fetchAll(["A"]) == ["A": Self.place("A")])
+        #expect(fetcher.fetchCount == 4, "a fresh value is not refetched")
+        #expect(await directory.fetchAll([]).isEmpty)
+    }
+
+    @Test func fetchAllTriesAShownFailureAgain() async {
+        let fetcher = FakeFetcher()
+        fetcher.script("A", .failure(.offline), .place(Self.place("A")))
+        var configuration = PlaceDirectory.Configuration.default
+        configuration.minManualRetryInterval = 0
+        let directory = makeDirectory(fetcher, clock: Clock(), configuration: configuration)
+        let token = directory.retain("A")
+        #expect(await directory.fetchAll(["A"]).isEmpty)
+        #expect(await directory.fetchAll(["A"]) == ["A": Self.place("A")])
+        directory.release(token)
+    }
+
+    @Test func fetchAllStopsAtItsDeadlineAndWhenCancelled() async {
+        let fetcher = FakeFetcher()
+        fetcher.script("A", .place(Self.place("A")))
+        fetcher.script("B", .hang, .hang)
+        let directory = makeDirectory(fetcher, clock: Clock())
+        directory.updateDocumentReferences(["A", "B"])
+        let began = ContinuousClock.now
+        #expect(await directory.fetchAll(["A", "B"], timeout: .milliseconds(100)) == ["A": Self.place("A")])
+        #expect(ContinuousClock.now - began < .seconds(3))
+        await settle("the unanswered request is cancelled") { fetcher.cancelled == ["B"] }
+        let task = Task { await directory.fetchAll(["B"]).isEmpty }
+        await settle("asked again") { fetcher.calls == ["A", "B", "B"] || fetcher.calls == ["B", "A", "B"] }
+        task.cancel()
+        #expect(await task.value)
+        await settle("cancelled with the caller") { fetcher.cancelled == ["B", "B"] }
+    }
+
     @Test func releaseAtZeroInterestCancelsTheRequestAndTheQueue() async {
         let fetcher = FakeFetcher()
         let clock = Clock()
