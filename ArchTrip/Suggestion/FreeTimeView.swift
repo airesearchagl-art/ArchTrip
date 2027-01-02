@@ -28,7 +28,15 @@ struct FreeTimeView: View {
     @State private var mode: TravelMode = .walk
     @State private var picking: Side?
     @State private var picksPlaces = false
-    @State private var search = FreeTimeSearch(router: MapKitTravelRouter())
+    @State private var search = FreeTimeSearch(router: FreeTimeView.makeRouter())
+
+    private static func makeRouter() -> any TravelRouting {
+        #if DEBUG
+        return FreeTimeFaults.router(wrapping: MapKitTravelRouter())
+        #else
+        return MapKitTravelRouter()
+        #endif
+    }
 
     private var unvisited: [Building] { session.buildings.filter { !$0.visited } }
 

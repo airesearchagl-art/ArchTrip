@@ -419,4 +419,36 @@ struct FreeTimeSearchTests {
         #expect(search.phase == .idle)
         router.release()
     }
+
+    #if DEBUG
+    // MARK: The hook for stopping a search by hand
+
+    @Test func theRouterIsSlowOnlyWhenAsked() {
+        for environment in [[:], [FreeTimeFaults.key: ""], [FreeTimeFaults.key: "other"]] {
+            #expect(FreeTimeFaults.router(wrapping: router, environment: environment) is FakeRouter)
+        }
+        #expect(!(FreeTimeFaults.router(wrapping: router, environment: [FreeTimeFaults.key: "slowRoutes"]) is FakeRouter))
+        // There and on within the deadline, or the check could not show a finished search.
+        #expect(FreeTimeFaults.delay * 2 < .seconds(30))
+    }
+
+    /// Slow, but with the real answers, and nothing is asked for after a stop.
+    @Test func theSlowRouterAnswersLateAndStops() async throws {
+        router.minutes = ["start>b1": 5, "b1>start": 6]
+        let slow = FreeTimeFaults.router(
+            wrapping: router, delay: .milliseconds(100), environment: [FreeTimeFaults.key: "slowRoutes"]
+        )
+        let search = FreeTimeSearch(router: slow, calendar: calendar, now: { date })
+        search.search(request([building("b1")]), locate: places)
+        await settle("asking") { search.phase == .routing(done: 0) }
+        #expect(router.calls.isEmpty)
+        search.cancel()
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(search.phase == .idle)
+        #expect(router.calls.isEmpty, "stopped before Apple Maps was asked")
+        search.search(request([building("b1")]), locate: places)
+        await settle("finished") { outcome(search) != nil }
+        #expect(try #require(outcome(search)).suggestions.fitting.map(\.backMinutes) == [6])
+    }
+    #endif
 }
