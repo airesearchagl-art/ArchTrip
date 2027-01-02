@@ -327,7 +327,8 @@ struct LocalizationTests {
         #expect(String(format: try japanese("Missing: %@"), "街") == "抜けている項目：街")
         #expect(String(format: try japanese("Wrong kind of value: %@"), "竣工年") == "値の種類が違います：竣工年")
         #expect(String(format: try japanese("Too long, out of range or not allowed: %@"), "メモ") == "長すぎる、範囲の外、または使えない値です：メモ")
-        #expect(String(format: try japanese("This item can't be in the list: %@"), "latitude") == "リストに入れられない項目です：latitude")
+        #expect(String(format: try japanese("This item can't be in the list: %@"), "visited") == "リストに入れられない項目です：visited")
+        #expect(String(format: try japanese("The list can't say where a building is (%@). You pick the place from Apple Maps after adding."), "latitude") == "リストには、建築の位置（latitude）を入れられません。場所は、追加した後にApple Mapsから選びます。")
     }
 
     @Test func japaneseFormatStringsKeepSpecifiers() throws {

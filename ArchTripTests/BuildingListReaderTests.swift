@@ -93,6 +93,16 @@ struct BuildingListReaderTests {
         #expect(itemIssue(#"{"name": "架空美術館", "city": "架空市", "\#(field)": null}"#) == .unknownField(field))
     }
 
+    /// Only the words shown differ: these say that the place is picked later.
+    @Test func fieldsThatSayWhereABuildingIs() {
+        for field in ["latitude", "Longitude", "lat", "lng", "lon", "coordinate", "coordinates", "location", "placeID", "applePlaceId"] {
+            #expect(BuildingListItemIssue.isLocation(field), "\(field)")
+        }
+        for field in ["address", "visited", "Name", "", "latitudes"] + BuildingListField.allCases.map(\.rawValue) {
+            #expect(!BuildingListItemIssue.isLocation(field), "\(field)")
+        }
+    }
+
     @Test func nameAndCityAreRequired() {
         #expect(itemIssue(#"{"city": "架空市"}"#) == .missing(.name))
         #expect(itemIssue(#"{"name": "　 ", "city": "架空市"}"#) == .missing(.name))

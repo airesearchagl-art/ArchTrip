@@ -52,6 +52,15 @@ nonisolated enum BuildingListItemIssue: Equatable, Sendable {
     case wrongType(BuildingListField)
     /// Too long, out of range, or a line break or control character where none is allowed.
     case invalidValue(BuildingListField)
+
+    /// Whether an unknown field would say where the building is. Only for the words the
+    /// user gets: a list is refused for any unknown field.
+    static func isLocation(_ field: String) -> Bool {
+        [
+            "latitude", "longitude", "lat", "lng", "lon", "coordinate", "coordinates", "location",
+            "placeid", "appleplaceid",
+        ].contains(field.lowercased())
+    }
 }
 
 nonisolated enum BuildingListField: String, CaseIterable, Sendable {
